@@ -643,12 +643,24 @@ data class Medication(
 
     /**
      * Checks whether this scheduled medication has an expected dose on the given calendar date.
+     * Never counts dates strictly before the medication's earliest tracked day (earliest logged
+     * dose or schedule start date; if today's dose was already rolled forward by one interval to
+     * tomorrow, today itself remains tracked while earlier days remain neutral).
      */
-    fun expectedDosesOnDate(year: Int, month: Int, day: Int): Int {
+    fun expectedDosesOnDate(
+        year: Int,
+        month: Int,
+        day: Int,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Int {
         if (!active || isAsNeeded() || isIntervalFromLastDose()) return 0
         val dayStart = Calendar.getInstance().apply {
             clear()
             set(year, month, day, 0, 0, 0)
+        }
+        val earliestTracked = earliestTrackedDayStartMillis(nowMillis)
+        if (earliestTracked != null && dayStart.timeInMillis < earliestTracked) {
+            return 0
         }
         val dayEnd = (dayStart.clone() as Calendar).apply { add(Calendar.DATE, 1) }
         val dayOfWeek = dayStart.get(Calendar.DAY_OF_WEEK)
@@ -700,6 +712,78 @@ data class Medication(
         checkSchedule(primarySchedule())
         moreDosesPerDay.forEach { checkSchedule(it) }
         return count
+    }
+
+    private fun earliestTrackedDayStartMillis(nowMillis: Long): Long? {
+        var earliest: Long? = null
+        fun consider(dayMidnightMillis: Long) {
+            val cur = earliest
+            if (cur == null || dayMidnightMillis < cur) {
+                earliest = dayMidnightMillis
+            }
+        }
+
+        val cal = Calendar.getInstance()
+        doseRecord.minOfOrNull { it.doseTime }?.let { firstDose ->
+            cal.timeInMillis = firstDose
+            cal.set(Calendar.HOUR_OF_DAY, 0)
+            cal.set(Calendar.MINUTE, 0)
+            cal.set(Calendar.SECOND, 0)
+            cal.set(Calendar.MILLISECOND, 0)
+            consider(cal.timeInMillis)
+        }
+
+        val todayStart = Calendar.getInstance().apply {
+            timeInMillis = nowMillis
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val todayEnd = Calendar.getInstance().apply {
+            timeInMillis = todayStart
+            add(Calendar.DATE, 1)
+        }.timeInMillis
+
+        fun considerSchedule(schedule: RepeatSchedule) {
+            if (schedule.hour < 0 || schedule.minute < 0 ||
+                schedule.startDay < 0 || schedule.startMonth < 0 || schedule.startYear < 0
+            ) return
+
+            cal.clear()
+            cal.set(schedule.startYear, schedule.startMonth, schedule.startDay, 0, 0, 0)
+            val schedDayMidnight = cal.timeInMillis
+            consider(schedDayMidnight)
+
+            // If updateStartsToFuture already advanced today's just-elapsed dose to the next
+            // occurrence, stepping back 1 occurrence lands on today — keep today tracked while
+            // never marking earlier pre-creation days as missed.
+            if (schedDayMidnight >= todayEnd) {
+                val probe = Calendar.getInstance()
+                setScheduleCalendar(probe, schedule.startYear, schedule.startMonth, schedule.startDay, schedule.hour, schedule.minute)
+                if (schedule.daysOfWeekMask != 0) {
+                    val prev = findPreviousWeekdayMatch(probe, schedule.daysOfWeekMask)
+                    if (prev != null && prev.timeInMillis in todayStart until todayEnd && prev.timeInMillis <= nowMillis) {
+                        consider(todayStart)
+                    }
+                } else if (hasPositiveInterval(
+                        schedule.daysBetween,
+                        schedule.weeksBetween,
+                        schedule.monthsBetween,
+                        schedule.yearsBetween
+                    )
+                ) {
+                    addInterval(probe, schedule.daysBetween, schedule.weeksBetween, schedule.monthsBetween, schedule.yearsBetween, -1)
+                    if (probe.timeInMillis in todayStart until todayEnd && probe.timeInMillis <= nowMillis) {
+                        consider(todayStart)
+                    }
+                }
+            }
+        }
+
+        considerSchedule(primarySchedule())
+        moreDosesPerDay.forEach { considerSchedule(it) }
+        return earliest
     }
 
     fun closestDoseTransitionTime(nowMillis: Long = System.currentTimeMillis()): Long {

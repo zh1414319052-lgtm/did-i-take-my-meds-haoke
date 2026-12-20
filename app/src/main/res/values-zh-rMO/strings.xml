@@ -263,8 +263,8 @@
     <string name="settings_section_backup">自动本地备份</string>
     <string name="auto_backup_title">每次打卡自动本地备份</string>
     <string name="auto_backup_summary_unset">请先选择一个本地备份文件夹</string>
-    <string name="auto_backup_folder_button">选择自动备份文件夹</string>
-    <string name="auto_backup_now_button">立即执行一次备份</string>
+    <string name="auto_backup_folder_button">选择备份目录</string>
+    <string name="auto_backup_now_button">立即备份</string>
     <string name="auto_backup_last_format">上次自动备份：%1$s</string>
     <string name="auto_backup_never">尚未执行自动备份</string>
     <string name="auto_backup_folder_selected">已保存自动备份文件夹</string>

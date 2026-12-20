@@ -157,6 +157,49 @@ class PureDataUnitTests {
     }
 
     @Test
+    fun medicationExpectedDoses_ignoresDaysBeforeStartOrFirstDose() {
+        val nowDec21 = Calendar.getInstance().apply {
+            clear()
+            set(2026, Calendar.DECEMBER, 21, 7, 10, 0)
+        }.timeInMillis
+
+        // Newly created daily med on Dec 21 07:07 already rolled forward to Dec 22 07:07.
+        val rolledMed = Medication(
+            name = "Vitamin D3",
+            hour = 7,
+            minute = 7,
+            description = "",
+            startDay = 22,
+            startMonth = Calendar.DECEMBER,
+            startYear = 2026,
+            daysBetween = 1
+        )
+        assertEquals(0, rolledMed.expectedDosesOnDate(2026, Calendar.DECEMBER, 1, nowDec21))
+        assertEquals(0, rolledMed.expectedDosesOnDate(2026, Calendar.DECEMBER, 20, nowDec21))
+        assertEquals(1, rolledMed.expectedDosesOnDate(2026, Calendar.DECEMBER, 21, nowDec21))
+        assertEquals(1, rolledMed.expectedDosesOnDate(2026, Calendar.DECEMBER, 22, nowDec21))
+
+        // Future-scheduled med starting Dec 25 should not count Dec 21..24.
+        val futureMed = rolledMed.copy(startDay = 25)
+        assertEquals(0, futureMed.expectedDosesOnDate(2026, Calendar.DECEMBER, 21, nowDec21))
+        assertEquals(0, futureMed.expectedDosesOnDate(2026, Calendar.DECEMBER, 24, nowDec21))
+        assertEquals(1, futureMed.expectedDosesOnDate(2026, Calendar.DECEMBER, 25, nowDec21))
+
+        // Med with earliest logged dose on Dec 17 should track Dec 17..21 and ignore Dec 16.
+        val dec17Dose = Calendar.getInstance().apply {
+            clear()
+            set(2026, Calendar.DECEMBER, 17, 7, 15, 0)
+        }.timeInMillis
+        val historyMed = rolledMed.copy().apply {
+            addNewTakenDose(DoseRecord(dec17Dose, dec17Dose), deductRemaining = false)
+        }
+        assertEquals(0, historyMed.expectedDosesOnDate(2026, Calendar.DECEMBER, 16, nowDec21))
+        assertEquals(1, historyMed.expectedDosesOnDate(2026, Calendar.DECEMBER, 17, nowDec21))
+        assertEquals(1, historyMed.expectedDosesOnDate(2026, Calendar.DECEMBER, 19, nowDec21))
+        assertEquals(1, historyMed.expectedDosesOnDate(2026, Calendar.DECEMBER, 21, nowDec21))
+    }
+
+    @Test
     fun medicationIntervalFromLastDose_tracksCooldownCorrectly() {
         val med = Medication(
             name = "Ibuprofen",

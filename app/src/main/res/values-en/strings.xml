@@ -263,8 +263,8 @@
     <string name="settings_section_backup">Auto Local Backup</string>
     <string name="auto_backup_title">Auto-backup after taking a dose</string>
     <string name="auto_backup_summary_unset">Select a local folder first</string>
-    <string name="auto_backup_folder_button">Choose Backup Folder</string>
-    <string name="auto_backup_now_button">Run Auto-Backup Now</string>
+    <string name="auto_backup_folder_button">Backup Folder</string>
+    <string name="auto_backup_now_button">Back Up Now</string>
     <string name="auto_backup_last_format">Last auto-backup: %1$s</string>
     <string name="auto_backup_never">Not backed up yet</string>
     <string name="auto_backup_folder_selected">Backup folder saved</string>

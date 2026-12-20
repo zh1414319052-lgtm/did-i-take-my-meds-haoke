@@ -42,6 +42,8 @@
 
     <color name="popup_surface">#FF151E2E</color>
     <color name="popup_stroke">#FF334155</color>
+    <color name="switch_thumb_unchecked">#FFCBD5E1</color>
+    <color name="switch_track_unchecked">#FF334155</color>
     <color name="snackbar_bg">#FF1E293B</color>
     <color name="snackbar_text">#FFF8FAFC</color>
     <color name="snackbar_action">#FF60A5FA</color>

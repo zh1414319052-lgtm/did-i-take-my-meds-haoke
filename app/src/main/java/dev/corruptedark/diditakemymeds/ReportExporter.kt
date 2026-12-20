@@ -88,7 +88,7 @@ object ReportExporter {
             val end = start + 86_400_000L
 
             medications.forEach { med ->
-                val expected = med.expectedDosesOnDate(y, m, d)
+                val expected = med.expectedDosesOnDate(y, m, d, nowMillis)
                 if (expected > 0) {
                     totalExpected += expected
                     val takenOnDay = med.doseRecord.count { it.doseTime in start until end }

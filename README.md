@@ -3,7 +3,7 @@
 基于开源项目 [CorruptedArk/did-i-take-my-meds](https://github.com/CorruptedArk/did-i-take-my-meds)（`v1.6.6`，commit `d0d79d16bb4dc8eebd822366734d20e1b4c44b81`）二次开发与深度优化的社区版本，遵循 **GNU General Public License v3.0 or later (GPL-3.0-or-later)** 协议公开全部修改源码。
 
 - **正式版下载入口 / Download**: [浩科工具站 · 我吃药了吗？详情页](https://www.haoke.org/software/0f31822f9a05d427)
-- **当前正式版本 / Current Release**: `1.6.6-haoke.2` (`versionCode: 38`)
+- **当前正式版本 / Current Release**: `1.6.6-haoke.3` (`versionCode: 39`)
 - **正式包名 / Application ID**: `dev.corruptedark.diditakemymeds.haoke`（与上游官方包并存互不冲突）
 - **系统要求 / Requirements**: Android 5.0+ (`minSdk 21`, `targetSdk 35`, `compileSdk 35`)
 
@@ -11,7 +11,12 @@
 
 ---
 
-## 本版核心亮点（v1.6.6-haoke.2）
+## 本版核心亮点（v1.6.6-haoke.3）
+
+### v1.6.6-haoke.3 真机实测打磨
+- 修复服药日历与依从率统计将药品开始日期/首次记录之前的历史日期误判为“漏服”的问题（如今日新建药品不再将当月此前日期标红）。
+- 增强深色模式下未开启开关（`SwitchMaterial`）滑块与轨道对比度，避免深色卡片上辨识度偏低。
+- 精简设置页自动本地备份双按钮文案（`选择备份目录` / `立即备份`），消除窄屏双列尾字孤立换行。
 
 ### 1. 全新「瑞士清晰高对比 · 实体药盒色条」界面与图标（方案 E）
 - **浅色 / 深色双主题高对比体系**：冷白药盒底面 `#EFF1F5` 与深岩夜色 `#0B1120` 配对纯白 / 深灰卡片，关键状态通过左侧 **5dp 药盒色条**直观区分（待服暖橙 `#EA580C`、已服翠绿 `#15803D`、余量低告警与钴蓝 `#1D4ED8` 主按钮）。
@@ -39,7 +44,7 @@
 
 ## English Overview
 
-Community-enhanced Android build of **Did I Take My Meds?** (`1.6.6-haoke.2`, `versionCode 38`), built upon upstream `v1.6.6` (`d0d79d16bb4dc8eebd822366734d20e1b4c44b81`) under **GPL-3.0-or-later**.
+Community-enhanced Android build of **Did I Take My Meds?** (`1.6.6-haoke.3`, `versionCode 39`), built upon upstream `v1.6.6` (`d0d79d16bb4dc8eebd822366734d20e1b4c44b81`) under **GPL-3.0-or-later**.
 
 - **Official Haoke Download Page**: <https://www.haoke.org/software/0f31822f9a05d427>
 - **Application ID**: `dev.corruptedark.diditakemymeds.haoke` (coexists cleanly with upstream package)
@@ -54,9 +59,9 @@ Community-enhanced Android build of **Did I Take My Meds?** (`1.6.6-haoke.2`, `v
 
 | 项目 / Field | 数值 / Value |
 | --- | --- |
-| 正式安装包 / APK Filename | `我吃药了吗_DidITakeMyMeds_1.6.6-haoke.2_Android_正式版.apk` |
+| 正式安装包 / APK Filename | `我吃药了吗_DidITakeMyMeds_1.6.6-haoke.3_Android_正式版.apk` |
 | 文件大小 / Size | `6,083,694` bytes (5.80 MiB) |
-| APK SHA-256 | `a4dd06e44654781c56add3aa8c7b7b739a69a8146981efaa7e03ef4fbcf0d747` |
+| APK SHA-256 | `43549ef80098957f826127f59811b7b38a1dad7b712f679a412b0d8641a75ff3` |
 | 签名证书 SHA-256 / Cert SHA-256 | `59c61c35c0ef5f9acd82e7d7749166b235b6b53de3cddf1e8653fbc14b1be43c` |
 | 签名方案 / Signing Schemes | APK Signature Scheme v1 + v2 + v3 (RSA 4096, SHA256withRSA) |
 | 最低/目标系统 / SDK | `minSdk 21` / `targetSdk 35` |
@@ -73,11 +78,11 @@ The unsigned release APK is generated at `app/build/outputs/apk/release/app-rele
 
 ### 验证记录与范围说明 / Verification Scope
 
-- **Unit Tests (`./gradlew testReleaseUnitTest`)**: `14/14` passed (`PureDataUnitTests` 8 + `HaokeUpdateVerifierTest` 6), covering scheduling/adherence/refill/interval logic, RFC 8032 Ed25519 vectors, re-sign business-field digest stability, tamper/rollback/expiry/cross-product/cert/SDK/ABI rejections, and strict Base64 checks.
+- **Unit Tests (`./gradlew testReleaseUnitTest`)**: `15/15` passed (`PureDataUnitTests` 9 + `HaokeUpdateVerifierTest` 6), covering scheduling/adherence/pre-start date boundaries/refill/interval logic, RFC 8032 Ed25519 vectors, re-sign business-field digest stability, tamper/rollback/expiry/cross-product/cert/SDK/ABI rejections, and strict Base64 checks.
 - **Live Server Signature Interop**: Verified compiled `Ed25519Verifier` against a live Ed25519 envelope signed by `haoke.org` (`keyId: haoke-updates-000ef7a45a5a58d5`, verified `true`).
 - **Android Lint (`./gradlew lintRelease`)**: `0` Errors / `0` Fatal issues.
 - **APK Static Inspection**: `apksigner verify` (v1/v2/v3), `zipalign -c 4`, `aapt2 dump badging` (all 8 `zh*` labels verified as `我吃药了吗？`, EN/default as `Did I Take My Meds?`), and full ZIP content scan passed.
-- **Physical Device UI Runtime Test**: `NOT TESTED` in this build session (no physical USB Android device was connected at release time).
+- **Physical Device Verification (Redmi K30 Pro, Android 12 / API 31, 1080×2400, zh-CN)**: Verified clean install & in-place `38 → 39` upgrade preserving medication/dose data, Light & Dark theme visual review across Home / Add Med / Schedule & Time Pickers / Med Detail / Refill Dialog / Calendar & Stats / Overflow Menu / Settings / About & manual update check (`ZERO_CRASHES`), workbench visual audit `overall 86.68` / `chromeScore 90.39` / `colorSimilarity 90.65`, cold-start median `477ms` (3 runs), and steady-state `dumpsys gfxinfo` (`215` frames, `4.19%` janky, P50 `5ms` / P90 `8ms` / P95 `15ms`, `0` slow bitmap uploads).
 
 ---
 
