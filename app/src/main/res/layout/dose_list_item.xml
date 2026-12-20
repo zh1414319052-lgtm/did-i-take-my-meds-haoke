@@ -15,30 +15,55 @@
 
     You should have received a copy of the GNU General Public License
     along with this program.  If not, see https://www.gnu.org/licenses.-->
-<androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/item_background"
-    android:paddingVertical="10dp"
-    android:paddingHorizontal="20dp">
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginBottom="8dp"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardBackgroundColor="@color/item_background"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/card_stroke"
+    app:strokeWidth="1dp">
 
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/dose_taken_time_label"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/purple_200"
-        autoSizeTextType="uniform"
-        android:textSize="@dimen/medium_text_size"
-        android:text="@string/midnight"/>
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp">
 
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/closest_dose_time_label"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="@color/sub_purple"
-        autoSizeTextType="uniform"
-        android:textSize="@dimen/small_text_size"
-        android:text="@string/midnight"/>
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/dose_taken_time_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/midnight"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/medium_text_size"
+            android:textStyle="bold" />
 
-</androidx.appcompat.widget.LinearLayoutCompat>
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/closest_dose_time_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/midnight"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/small_text_size" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/dose_note_preview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="@color/purple_200"
+            android:textSize="@dimen/small_text_size"
+            android:visibility="gone" />
+    </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

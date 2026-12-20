@@ -27,31 +27,37 @@ import java.lang.reflect.Type
 class Converters {
     companion object {
         private val gson = Gson()
+        private val doseListType: Type = object : TypeToken<ArrayList<DoseRecord>>() {}.type
+        private val scheduleListType: Type = object : TypeToken<ArrayList<RepeatSchedule>>() {}.type
 
         @TypeConverter
         @JvmStatic
-        fun toJson(list: ArrayList<DoseRecord>): String {
-            return gson.toJson(list)
+        fun toJson(list: ArrayList<DoseRecord>?): String {
+            return gson.toJson(list ?: ArrayList<DoseRecord>())
         }
 
         @TypeConverter
         @JvmStatic
-        fun fromJson(string: String): ArrayList<DoseRecord> {
-            val listType: Type = object: TypeToken<ArrayList<DoseRecord>>() {}.type
-            return gson.fromJson(string, listType)
+        fun fromJson(string: String?): ArrayList<DoseRecord> {
+            if (string.isNullOrBlank()) return ArrayList()
+            return runCatching {
+                gson.fromJson<ArrayList<DoseRecord>>(string, doseListType) ?: ArrayList()
+            }.getOrElse { ArrayList() }
         }
 
         @TypeConverter
         @JvmStatic
-        fun timeOfDayListToJson(list: ArrayList<RepeatSchedule>): String {
-            return gson.toJson(list)
+        fun timeOfDayListToJson(list: ArrayList<RepeatSchedule>?): String {
+            return gson.toJson(list ?: ArrayList<RepeatSchedule>())
         }
 
         @TypeConverter
         @JvmStatic
-        fun timeOfDayListFromJson(string: String): ArrayList<RepeatSchedule> {
-            val listType: Type = object: TypeToken<ArrayList<RepeatSchedule>>() {}.type
-            return gson.fromJson(string, listType)
+        fun timeOfDayListFromJson(string: String?): ArrayList<RepeatSchedule> {
+            if (string.isNullOrBlank()) return ArrayList()
+            return runCatching {
+                gson.fromJson<ArrayList<RepeatSchedule>>(string, scheduleListType) ?: ArrayList()
+            }.getOrElse { ArrayList() }
         }
     }
 }

@@ -20,18 +20,23 @@
 package dev.corruptedark.diditakemymeds
 
 import android.content.Intent
-import android.graphics.drawable.ColorDrawable
 import android.net.Uri
-import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-import androidx.core.content.res.ResourcesCompat
+import android.widget.ScrollView
+import android.widget.Toast
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textview.MaterialTextView
 
-class AboutActivity : AppCompatActivity() {
+class AboutActivity : BaseLocalizedActivity() {
+
     private lateinit var toolbar: MaterialToolbar
+    private lateinit var aboutScroll: ScrollView
+    private lateinit var aboutVersionBadge: MaterialTextView
+    private lateinit var checkUpdateButton: MaterialButton
+    private lateinit var haokeToolsButton: MaterialButton
+    private lateinit var haokeSourceButton: MaterialButton
     private lateinit var githubButton: MaterialButton
     private lateinit var supportButton: MaterialButton
     private lateinit var appDescriptionView: MaterialTextView
@@ -39,40 +44,69 @@ class AboutActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_about)
+
         toolbar = findViewById(R.id.toolbar)
+        aboutScroll = findViewById(R.id.about_scroll)
+        aboutVersionBadge = findViewById(R.id.about_version_badge)
+        checkUpdateButton = findViewById(R.id.check_haoke_update_button)
+        haokeToolsButton = findViewById(R.id.haoke_tools_button)
+        haokeSourceButton = findViewById(R.id.view_haoke_source_button)
         githubButton = findViewById(R.id.view_github_button)
         supportButton = findViewById(R.id.support_button)
         appDescriptionView = findViewById(R.id.app_description_view)
+
         setSupportActionBar(toolbar)
-        toolbar.background = ColorDrawable(ResourcesCompat.getColor(resources, R.color.purple_700, null))
+        supportActionBar?.title = getString(R.string.about)
         supportActionBar?.setDisplayShowHomeEnabled(true)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        toolbar.setNavigationOnClickListener {
-            onBackPressed()
+        toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        applyEdgeToEdgeInsets(toolbar, aboutScroll)
+
+        aboutVersionBadge.text = "v${BuildConfig.VERSION_NAME}"
+
+        checkUpdateButton.setOnClickListener {
+            checkUpdateButton.isEnabled = false
+            checkUpdateButton.text = getString(R.string.checking_haoke_updates)
+            HaokeUpdateManager.checkManually(this) {
+                checkUpdateButton.isEnabled = true
+                checkUpdateButton.text = getString(R.string.check_haoke_updates)
+            }
         }
+
+        haokeToolsButton.setOnClickListener {
+            openExternalUrl(getString(R.string.haoke_url))
+        }
+
+        haokeSourceButton.setOnClickListener {
+            openExternalUrl(getString(R.string.haoke_source_github_url))
+        }
+
         githubButton.setOnClickListener {
-            val webpage = Uri.parse(getString(R.string.github_link))
-            val intent = Intent(Intent.ACTION_VIEW, webpage)
-            startActivity(intent)
+            openExternalUrl(getString(R.string.github_link))
         }
+
         supportButton.setOnClickListener {
             if (BuildConfig.BUILD_TYPE == getString(R.string.play_release)) {
                 MaterialAlertDialogBuilder(this)
                     .setTitle(getString(R.string.sorry))
                     .setMessage(getString(R.string.cannot_donate_explanation))
-                    .setNeutralButton(getString(R.string.okay)) { dialog, which ->
+                    .setNeutralButton(getString(R.string.okay)) { dialog, _ ->
                         dialog.dismiss()
                     }
                     .show()
-            }
-            else {
-                val webpage = Uri.parse(getString(R.string.liberapay_link))
-                val intent = Intent(Intent.ACTION_VIEW, webpage)
-                startActivity(intent)
+            } else {
+                openExternalUrl(getString(R.string.liberapay_link))
             }
         }
+
         appDescriptionView.text = getString(R.string.app_description, BuildConfig.VERSION_NAME)
     }
 
-
+    private fun openExternalUrl(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        val opened = runCatching { startActivity(intent) }.isSuccess
+        if (!opened) {
+            Toast.makeText(this, getString(R.string.no_browser_found), Toast.LENGTH_SHORT).show()
+        }
+    }
 }

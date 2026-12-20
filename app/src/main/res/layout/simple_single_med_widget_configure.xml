@@ -16,21 +16,32 @@
     You should have received a copy of the GNU General Public License
     along with this program.  If not, see https://www.gnu.org/licenses.-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/background"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?android:actionBarSize"
-        android:gravity="center_vertical"/>
-
-    <ListView
-        android:id="@+id/med_list_view"
+        style="@style/Widget.DidITakeMyMeds.Toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:divider="@color/background"
-        android:dividerHeight="10dp" />
+        android:minHeight="?attr/actionBarSize"
+        android:theme="@style/ThemeOverlay.DidITakeMyMeds.Toolbar" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/card_stroke" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/med_list_view"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingTop="12dp"
+        android:paddingBottom="16dp" />
 
 </LinearLayout>

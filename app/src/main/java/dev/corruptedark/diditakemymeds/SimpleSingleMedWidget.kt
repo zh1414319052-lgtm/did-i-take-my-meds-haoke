@@ -22,29 +22,116 @@ package dev.corruptedark.diditakemymeds
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.RemoteViews
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
-import androidx.lifecycle.Observer
-import kotlinx.coroutines.*
 
-/**
- * Implementation of App Widget functionality.
- * App Widget Configuration implemented in [SimpleSingleMedWidgetConfigureActivity]
- */
 class SimpleSingleMedWidget : AppWidgetProvider() {
 
     companion object {
-        private var appWidgetIds: IntArray? = null
-        val DAY_TO_HOURS = 24
-        val HOUR_TO_MINUTES = 60
-        private val MAXIMUM_DELAY = 60000L // 1 minute in milliseconds
-        private val MINIMUM_DELAY = 1000L // 1 second in milliseconds
-        val mainScope = MainScope()
-        var databaseObserver: Observer<MutableList<Medication>>? = null
-        var refresher: Job? = null
+        const val DAY_TO_HOURS = 24L
+        const val HOUR_TO_MINUTES = 60L
+        private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+        fun notifyWidgetsChanged(context: Context) {
+            val appContext = context.applicationContext
+            val manager = AppWidgetManager.getInstance(appContext)
+            val ids = manager.getAppWidgetIds(
+                ComponentName(appContext, SimpleSingleMedWidget::class.java)
+            )
+            if (ids.isEmpty()) return
+            widgetScope.launch {
+                ids.forEach { appWidgetId ->
+                    updateAppWidgetSync(appContext, manager, appWidgetId)
+                }
+            }
+        }
+
+        private fun pendingIntentFlags(): Int {
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
+        }
+
+        internal fun updateAppWidgetSync(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int
+        ) {
+            val appContext = context.applicationContext
+            val localizedContext = AppLanguageHelper.wrap(appContext)
+            val medId = loadMedIdPref(appContext, appWidgetId)
+            val views = RemoteViews(appContext.packageName, R.layout.simple_single_med_widget)
+
+            val medication = if (medId != Medication.INVALID_MED_ID) {
+                runCatching { medicationDao(appContext).get(medId) }.getOrNull()
+            } else {
+                null
+            }
+
+            if (medication == null) {
+                views.setTextViewText(R.id.name_label, localizedContext.getString(R.string.widget_med_missing))
+                views.setTextViewText(R.id.time_since_dose_label, "")
+                views.setTextViewText(R.id.just_took_it_button, localizedContext.getString(R.string.app_name))
+                val openAppIntent = Intent(appContext, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                }
+                val openPendingIntent = PendingIntent.getActivity(
+                    appContext,
+                    appWidgetId,
+                    openAppIntent,
+                    pendingIntentFlags()
+                )
+                views.setOnClickPendingIntent(R.id.just_took_it_button, openPendingIntent)
+                appWidgetManager.updateAppWidget(appWidgetId, views)
+                return
+            }
+
+            val now = System.currentTimeMillis()
+            medication.updateStartsToFuture(now)
+            val timeSinceTakenDose = medication.timeSinceLastTakenDose(now)
+            val timeSinceText = if (timeSinceTakenDose >= 0L) {
+                val days = TimeUnit.MILLISECONDS.toDays(timeSinceTakenDose)
+                val hours = TimeUnit.MILLISECONDS.toHours(timeSinceTakenDose) % DAY_TO_HOURS
+                val minutes = TimeUnit.MILLISECONDS.toMinutes(timeSinceTakenDose) % HOUR_TO_MINUTES
+                localizedContext.getString(R.string.time_since_dose_template, days, hours, minutes)
+            } else {
+                localizedContext.getString(R.string.no_dose_taken_yet)
+            }
+
+            val tookMedIntent = Intent(appContext, ActionReceiver::class.java).apply {
+                action = ActionReceiver.TOOK_MED_ACTION
+                putExtra(localizedContext.getString(R.string.med_id_key), medication.id)
+            }
+            val tookMedPendingIntent = PendingIntent.getBroadcast(
+                appContext,
+                medication.id.toInt(),
+                tookMedIntent,
+                pendingIntentFlags()
+            )
+
+            val buttonText = when {
+                !medication.active -> localizedContext.getString(R.string.widget_med_inactive)
+                !medication.isAsNeeded() && medication.closestDoseAlreadyTaken(now) ->
+                    localizedContext.getString(R.string.took_this_already)
+                else -> localizedContext.getString(R.string.i_just_took_it)
+            }
+
+            views.setTextViewText(R.id.name_label, medication.name)
+            views.setTextViewText(R.id.time_since_dose_label, timeSinceText)
+            views.setTextViewText(R.id.just_took_it_button, buttonText)
+            views.setOnClickPendingIntent(R.id.just_took_it_button, tookMedPendingIntent)
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
     }
 
     override fun onUpdate(
@@ -52,82 +139,22 @@ class SimpleSingleMedWidget : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
-        SimpleSingleMedWidget.appWidgetIds = appWidgetIds
-
-        // There may be multiple widgets active, so update all of them
-        for (appWidgetId in appWidgetIds) {
-            updateAppWidget(context, appWidgetManager, appWidgetId)
+        val pendingResult = goAsync()
+        val appContext = context.applicationContext
+        widgetScope.launch {
+            try {
+                appWidgetIds.forEach { appWidgetId ->
+                    updateAppWidgetSync(appContext, appWidgetManager, appWidgetId)
+                }
+            } finally {
+                pendingResult.finish()
+            }
         }
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
-        // When the user deletes the widget, delete the preference associated with it.
         for (appWidgetId in appWidgetIds) {
             deleteMedIdPref(context, appWidgetId)
-        }
-    }
-
-    private fun startRefresherLoop(context: Context): Job {
-        return GlobalScope.launch(Dispatchers.IO) {
-
-            while (medicationDao(context).getAllRaw().isNotEmpty()) {
-                val medication = medicationDao(context).getAllRaw()
-                    .sortedWith(Medication::compareByClosestDoseTransition).first()
-
-                val transitionDelay = medication.closestDoseTransitionTime() - System.currentTimeMillis()
-
-                val delayDuration =
-                    when {
-                        transitionDelay < MINIMUM_DELAY -> {
-                            MINIMUM_DELAY
-                        }
-                        transitionDelay in MINIMUM_DELAY until MAXIMUM_DELAY -> {
-                            transitionDelay
-                        }
-                        else -> {
-                            MAXIMUM_DELAY
-                        }
-                    }
-
-                delay(delayDuration)
-                appWidgetIds?.apply {
-                    onUpdate(context, AppWidgetManager.getInstance(context), this)
-                }
-            }
-        }
-    }
-
-    private suspend fun stopRefresherLoop(refresher: Job?) {
-        runCatching {
-            refresher?.cancelAndJoin()
-        }.onFailure { throwable ->
-            throwable.printStackTrace()
-        }
-    }
-
-    override fun onEnabled(context: Context) {
-        // Enter relevant functionality for when the first widget is created
-        databaseObserver = Observer<MutableList<Medication>> {
-            appWidgetIds?.apply {
-                onUpdate(context, AppWidgetManager.getInstance(context), this)
-            }
-        }
-
-        refresher = startRefresherLoop(context)
-
-        mainScope.launch {
-            medicationDao(context).getAll().observeForever(databaseObserver!!)
-        }
-    }
-
-    override fun onDisabled(context: Context) {
-        // Enter relevant functionality for when the last widget is disabled
-        databaseObserver?.apply {
-            medicationDao(context).getAll().removeObserver(this)
-        }
-
-        runBlocking {
-            stopRefresherLoop(refresher)
         }
     }
 }
@@ -137,65 +164,7 @@ internal fun updateAppWidget(
     appWidgetManager: AppWidgetManager,
     appWidgetId: Int
 ) {
-    val medId = loadMedIdPref(context, appWidgetId)
-
-    // Construct the RemoteViews object
-    val views = RemoteViews(context.packageName, R.layout.simple_single_med_widget)
-
-    GlobalScope.launch(Dispatchers.IO) {
-        val medication:Medication? = if (medId != Medication.INVALID_MED_ID) {
-            medicationDao(context).get(medId)
-        }
-        else {
-            null
-        }
-
-        medication?.apply {
-            val name = medication.name
-            val timeSinceTakenDose = medication.timeSinceLastTakenDose()
-            val days = TimeUnit.MILLISECONDS.toDays(timeSinceTakenDose)
-            val hours =
-                TimeUnit.MILLISECONDS.toHours(timeSinceTakenDose) % SimpleSingleMedWidget.DAY_TO_HOURS
-            val minutes =
-                TimeUnit.MILLISECONDS.toMinutes(timeSinceTakenDose) % SimpleSingleMedWidget.HOUR_TO_MINUTES
-
-            val timeSinceText = context.applicationContext.getString(
-                R.string.time_since_dose_template,
-                days,
-                hours,
-                minutes
-            )
-
-            val tookMedIntent = Intent(context, ActionReceiver::class.java).apply {
-                action = ActionReceiver.TOOK_MED_ACTION
-                putExtra(context.getString(R.string.med_id_key), medication.id)
-            }
-            val tookMedPendingIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                PendingIntent.getBroadcast(context, medication.id.toInt(), tookMedIntent, PendingIntent.FLAG_IMMUTABLE)
-            } else {
-                PendingIntent.getBroadcast(context, medication.id.toInt(), tookMedIntent, 0)
-            }
-            val justTookItString = context.applicationContext.getString(R.string.i_just_took_it)
-            val tookAlreadyString = context.applicationContext.getString(R.string.took_this_already)
-            val buttonText = if (medication.closestDoseAlreadyTaken()) {
-                tookAlreadyString.uppercase()
-            }
-            else {
-                justTookItString.uppercase()
-            }
-
-            SimpleSingleMedWidget.mainScope.launch {
-                views.setTextViewText(R.id.name_label, name)
-                views.setTextViewText(
-                    R.id.time_since_dose_label,
-                    timeSinceText
-                )
-                views.setOnClickPendingIntent(R.id.just_took_it_button, tookMedPendingIntent)
-                views.setTextViewText(R.id.just_took_it_button, buttonText)
-
-                // Instruct the widget manager to update the widget
-                appWidgetManager.updateAppWidget(appWidgetId, views)
-            }
-        }
+    CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        SimpleSingleMedWidget.updateAppWidgetSync(context, appWidgetManager, appWidgetId)
     }
 }

@@ -1,34 +1,10 @@
-<!--Did I Take My Meds? is a FOSS app to keep track of medications
-    Did I Take My Meds? is designed to help prevent a user from skipping doses and/or overdosing
-    Copyright (C) 2021  Noah Stanford <noahstandingford@gmail.com>
-
-    Did I Take My Meds? is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    Did I Take My Meds? is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see https://www.gnu.org/licenses.-->
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <group android:scaleX="3.7795277"
-      android:scaleY="3.7795277">
     <path
-        android:pathData="M0,0h28.575v28.575h-28.575z"
-        android:strokeAlpha="0.999795"
-        android:strokeLineJoin="round"
-        android:strokeWidth="0.491887"
-        android:fillColor="#2b2b2b"
-        android:strokeColor="#00000000"
-        android:fillAlpha="0.999795"
-        android:strokeLineCap="round"/>
-  </group>
+        android:fillColor="#1D4ED8"
+        android:pathData="M0,0h108v108h-108z" />
 </vector>

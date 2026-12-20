@@ -19,790 +19,939 @@
 
 package dev.corruptedark.diditakemymeds
 
-import android.app.AlarmManager
-import android.app.PendingIntent
-import android.content.*
-import android.content.pm.PackageManager
-import android.content.res.Resources
-import android.graphics.drawable.ColorDrawable
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
 import android.provider.MediaStore
+import android.text.InputType
 import android.text.format.DateFormat
-import android.view.*
-import android.widget.AdapterView
-import android.widget.ListView
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.widget.CheckBox
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.widget.LinearLayoutCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.FileProvider
-import androidx.core.content.res.ResourcesCompat
-import androidx.core.view.*
-import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.datepicker.MaterialDatePicker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.switchmaterial.SwitchMaterial
-import com.google.android.material.textview.MaterialTextView
-import kotlinx.coroutines.*
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
-import java.util.*
-import java.util.concurrent.Executors
+import java.util.Calendar
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
-import kotlin.jvm.Throws
-import kotlinx.coroutines.launch
 
-class MedDetailActivity : AppCompatActivity() {
+class MedDetailActivity : BaseLocalizedActivity() {
+
     private lateinit var toolbar: MaterialToolbar
-    private lateinit var outerScroll: NestedScrollView
-    private lateinit var nameLabel: MaterialTextView
-    private lateinit var rxNumberLabel: MaterialTextView
-    private lateinit var typelabel: MaterialTextView
-    private lateinit var takeWithFoodLabel: MaterialTextView
-    private lateinit var doseAmountLabel: MaterialTextView
-    private lateinit var remainingDosesLabel: MaterialTextView
-    private lateinit var timeLabel: MaterialTextView
-    private lateinit var activeSwitch: SwitchMaterial
-    private lateinit var notificationSwitch: SwitchMaterial
-    private lateinit var pharmacyLabel: MaterialTextView
-    private lateinit var detailLabel: MaterialTextView
-    private lateinit var closestDoseLabel: MaterialTextView
-    private lateinit var justTookItButton: MaterialButton
-    private lateinit var timeSinceDoseLabel: MaterialTextView
-    private lateinit var previousDosesList: ListView
+    private lateinit var detailRecycler: RecyclerView
+    private lateinit var detailAdapter: MedDetailAdapter
+
+    private var medId: Long = Medication.INVALID_MED_ID
     private var medication: Medication? = null
-    private lateinit var doseRecordAdapter: DoseRecordListAdapter
-    private val calendar = Calendar.getInstance()
-    private var closestDose: Long = -1L
-    private val lifecycleDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private var takeMed = false
+    private var refreshJob: Job? = null
+
+    private var currentPhotoFile: File? = null
+    private var currentPhotoName: String? = null
+    private lateinit var imageFolder: File
+
+    companion object {
+        private const val MAXIMUM_DELAY = 60_000L
+        private const val MINIMUM_DELAY = 1_000L
+        private const val DAY_TO_HOURS = 24L
+        private const val HOUR_TO_MINUTES = 60L
+        private const val IMAGE_NAME_SEPARATOR = "_"
+        private const val IMAGE_EXTENSION = ".jpg"
+    }
+
     private val editResultStarter =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            lifecycleScope.launch(lifecycleDispatcher) {
-                medication = medicationDao(context)
-                    .get(intent.getLongExtra(getString(R.string.med_id_key), -1L))
-
-                val yesterdayString = context.getString(R.string.yesterday)
-                val todayString = context.getString(R.string.today)
-                val tomorrowString = context.getString(R.string.tomorrow)
-                val dateFormat = context.getString(R.string.date_format)
-
-                val systemIs24Hour = DateFormat.is24HourFormat(context)
-
-                val timeFormat = if (systemIs24Hour) {
-                    context.getString(R.string.time_24)
-                }
-                else {
-                    context.getString(R.string.time_12)
-                }
-
-                val locale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    Resources.getSystem().configuration.locales[0]
-                } else {
-                    Resources.getSystem().configuration.locale
-                }
-
-                val typeName = medicationTypeDao(context).get(medication!!.typeId).name
-
-                val rxNumberText = if (medication!!.rxNumber == Medication.UNDEFINED) {
-                    val undefinedText = getString(R.string.undefined)
-                    getString(R.string.rx_number_label_format, undefinedText)
-                }
-                else {
-                    getString(R.string.rx_number_label_format, medication!!.rxNumber)
-                }
-
-                mainScope.launch {
-                    nameLabel.text = medication!!.name
-                    rxNumberLabel.text = rxNumberText
-                    typelabel.text = getString(R.string.type_label_format, typeName)
-
-                    if (medication!!.isAsNeeded()) {
-                        timeLabel.visibility = View.GONE
-                        closestDoseLabel.visibility = View.GONE
-                        notificationSwitch.visibility = View.GONE
-                        notificationSwitch.isChecked = false
-                    } else {
-                        timeLabel.visibility = View.VISIBLE
-                        val nextDose = medication!!.calculateNextDose().timeInMillis
-                        timeLabel.text =
-                            getString(
-                                R.string.next_dose_label,
-                                Medication.doseString(
-                                    yesterdayString,
-                                    todayString,
-                                    tomorrowString,
-                                    nextDose,
-                                    dateFormat,
-                                    timeFormat,
-                                    locale
-                                )
-                            )
-                        closestDoseLabel.visibility = View.VISIBLE
-                        closestDose = medication!!.calculateClosestDose().timeInMillis
-                        closestDoseLabel.text = getString(
-                            R.string.closest_dose_label,
-                            Medication.doseString(
-                                yesterdayString,
-                                todayString,
-                                tomorrowString,
-                                closestDose,
-                                dateFormat,
-                                timeFormat,
-                                locale
-                            )
-                        )
-                        notificationSwitch.visibility = View.VISIBLE
-                        notificationSwitch.isChecked = medication!!.notify
-                    }
-
-                    val pharmacyText = if (medication!!.pharmacy == Medication.UNDEFINED) {
-                        val undefinedString = getString(R.string.undefined)
-                        getString(R.string.pharmacy_label_format, undefinedString)
-                    }
-                    else {
-                        getString(R.string.pharmacy_label_format, medication!!.pharmacy)
-                    }
-                    pharmacyLabel.text = pharmacyText
-
-                    detailLabel.text = medication!!.description
-
-                    if (medication!!.closestDoseAlreadyTaken() && !medication!!.isAsNeeded()) {
-                        justTookItButton.text = getString(R.string.took_this_already)
-                    } else {
-                        justTookItButton.text = getString(R.string.i_just_took_it)
-                    }
-
-                    alarmIntent = AlarmIntentManager.buildNotificationAlarm(context, medication!!)
-
-                    if (medication!!.notify) {
-                        //Set alarm
-                        alarmManager?.cancel(alarmIntent)
-
-                        AlarmIntentManager.setExact(alarmManager, alarmIntent, medication!!.calculateNextDose().timeInMillis)
-
-                        val receiver = ComponentName(context, ActionReceiver::class.java)
-
-                        context.packageManager.setComponentEnabledSetting(
-                            receiver,
-                            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                            PackageManager.DONT_KILL_APP
-                        )
-                    } else {
-                        //Cancel alarm
-                        alarmManager?.cancel(alarmIntent)
-                    }
-                }
-            }
-        }
-
-    private val photoResultStarter = registerForActivityResult(ActivityResultContracts.TakePicture()) { pictureTaken ->
-        if (pictureTaken) {
-            val dose = createDose()
-            val proofImage = ProofImage(medication!!.id, dose.doseTime, currentPhotoPath!!)
-            saveDose(dose)
-            lifecycleScope.launch (lifecycleDispatcher) {
-                proofImageDao(context).insertAll(proofImage)
-                mainScope.launch {
-                    Toast.makeText(context, getString(R.string.dose_and_proof_saved), Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
-        else {
-            mainScope.launch {
-                Toast.makeText(context, getString(R.string.failed_to_get_proof), Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private var alarmManager: AlarmManager? = null
-    private lateinit var alarmIntent: PendingIntent
-    private val context = this
-    private val mainScope = MainScope()
-    private var refreshJob: Job? = null
-    private var currentPhotoPath: String? = null
-
-    private val MAXIMUM_DELAY = 60000L // 1 minute in milliseconds
-    private val MINIMUM_DELAY = 1000L // 1 second in milliseconds
-    private val DAY_TO_HOURS = 24
-    private val HOUR_TO_MINUTES = 60
-
-    private val IMAGE_NAME_SEPARATOR = "_"
-    private val IMAGE_EXTENSION = ".jpg"
-    private var imageFolder: File? = null
-    private var takeMed = false
-
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_med_detail)
-        imageFolder = File(filesDir.path + File.separator + getString(R.string.image_path))
-        alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        toolbar = findViewById(R.id.toolbar)
-        nameLabel = findViewById(R.id.name_label)
-        rxNumberLabel = findViewById(R.id.rx_number_label)
-        typelabel = findViewById(R.id.type_label)
-        takeWithFoodLabel = findViewById(R.id.take_with_food_label)
-        doseAmountLabel = findViewById(R.id.dose_amount_label)
-        remainingDosesLabel = findViewById(R.id.remaining_doses_label)
-        timeLabel = findViewById(R.id.time_label)
-        activeSwitch = findViewById(R.id.active_switch)
-        notificationSwitch = findViewById(R.id.notification_switch)
-        pharmacyLabel = findViewById(R.id.pharmacy_label)
-        detailLabel = findViewById(R.id.detail_label)
-        closestDoseLabel = findViewById(R.id.closest_dose_label)
-        justTookItButton = findViewById(R.id.just_took_it_button)
-        timeSinceDoseLabel = findViewById(R.id.time_since_dose_label)
-        previousDosesList = findViewById(R.id.previous_doses_list)
-        setSupportActionBar(toolbar)
-        toolbar.background =
-            ColorDrawable(ResourcesCompat.getColor(resources, R.color.purple_700, null))
-        supportActionBar?.setDisplayShowHomeEnabled(true)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        toolbar.setNavigationOnClickListener {
-            onBackPressed()
-        }
-
-        val yesterdayString = context.getString(R.string.yesterday)
-        val todayString = context.getString(R.string.today)
-        val tomorrowString = context.getString(R.string.tomorrow)
-        val dateFormat = context.getString(R.string.date_format)
-
-        val systemIs24Hour = DateFormat.is24HourFormat(context)
-
-        val timeFormat = if (systemIs24Hour) {
-            context.getString(R.string.time_24)
-        }
-        else {
-            context.getString(R.string.time_12)
-        }
-
-        val locale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            Resources.getSystem().configuration.locales[0]
-        } else {
-            Resources.getSystem().configuration.locale
-        }
-
-        previousDosesList.onItemLongClickListener = AdapterView.OnItemLongClickListener { adapterView, view, i, l ->
-            val dialogBuilder = MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.are_you_sure))
-                .setMessage(
-                    getString(R.string.dose_record_delete_warning) + "\n\n" + Medication.doseString(
-                        yesterdayString,
-                        todayString,
-                        tomorrowString,
-                        medication!!.doseRecord[i].doseTime,
-                        dateFormat,
-                        timeFormat,
-                        locale
-                    )
-                )
-                .setNegativeButton(getString(R.string.cancel)) { dialog, which ->
-                    dialog.dismiss()
-                }
-                .setPositiveButton(getString(R.string.confirm)) { dialog, which ->
-                    var realDose = true
-
-                    val realDoseRecordDialogBuilder = MaterialAlertDialogBuilder(this)
-                        .setTitle(getString(R.string.was_this_dose_really_taken))
-                        .setMessage(getString(R.string.remaining_doses_correction_message))
-                        .setPositiveButton(getString(R.string.yes)) { _, _ ->
-                            realDose = true
-                        }
-                        .setNegativeButton(getString(R.string.no)) { _, _ ->
-                            realDose = false
-                        }
-                        .setOnDismissListener {
-                            lifecycleScope.launch(lifecycleDispatcher) {
-                                val medId = medication!!.id
-                                val doseTime = medication!!.doseRecord[i].doseTime
-
-                                if (proofImageDao(context).proofImageExists(medId, doseTime)) {
-                                    val proofImage = proofImageDao(context).get(medId, doseTime)
-                                    imageFolder?.apply {
-                                        proofImage.deleteImageFile(imageFolder!!)
-                                    }
-                                    proofImageDao(context).delete(proofImage)
-                                }
-
-                                medication!!.removeTakenDose(i, realDose)
-                                medicationDao(context).updateMedications(medication!!)
-                            }
-                        }
-                    realDoseRecordDialogBuilder.show()
-
-                }
-
-            dialogBuilder.show()
-            true
-        }
-
-        previousDosesList.setOnItemClickListener { parent, view, position, id ->
-            val intent = Intent(context, DoseDetailActivity::class.java)
-            intent.putExtra(getString(R.string.med_id_key), medication!!.id)
-            intent.putExtra(getString(R.string.dose_time_key), medication!!.doseRecord[position].doseTime)
-            intent.putExtra(getString(R.string.time_taken_key), medication!!.doseRecord[position].closestDose)
-            startActivity(intent)
-        }
-
-        outerScroll = findViewById(R.id.outer_scroll)
-        takeMed = intent.getBooleanExtra(getString(R.string.take_med_key), false)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        lifecycleScope.launch(lifecycleDispatcher) {
-            refreshFromDatabase()
-            if(medication != null) {
-                medicationDao(context).updateMedications(medication!!)
-
-                if (takeMed) {
-                    takeMed = false
-                    justTookItButtonPressed()
-                }
-            }
-        }
-        medicationDao(context).getAll().observe(context) {
-            lifecycleScope.launch(lifecycleDispatcher) {
+            lifecycleScope.launch {
                 refreshFromDatabase()
             }
         }
 
-        refreshJob = startRefresherLoop(intent.getLongExtra(getString(R.string.med_id_key), -1))
+    private val photoResultStarter =
+        registerForActivityResult(ActivityResultContracts.TakePicture()) { pictureTaken ->
+            val currentMed = medication
+            val photoName = currentPhotoName
+            val photoFile = currentPhotoFile
+            currentPhotoFile = null
+            currentPhotoName = null
+
+            if (pictureTaken && currentMed != null && photoName != null && photoFile != null && photoFile.length() > 0L) {
+                val dose = createDose(currentMed)
+                val proofImage = ProofImage(currentMed.id, dose.doseTime, photoName)
+                saveDose(currentMed, dose, proofImage)
+            } else {
+                if (photoFile != null && photoFile.exists()) {
+                    photoFile.delete()
+                }
+                Toast.makeText(
+                    this,
+                    getString(if (pictureTaken) R.string.failed_to_get_proof else R.string.photo_capture_cancelled),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_med_detail)
+
+        imageFolder = File(filesDir, getString(R.string.image_path))
+        medId = intent.getLongExtra(getString(R.string.med_id_key), Medication.INVALID_MED_ID)
+        takeMed = intent.getBooleanExtra(getString(R.string.take_med_key), false)
+
+        toolbar = findViewById(R.id.toolbar)
+        detailRecycler = findViewById(R.id.med_detail_recycler)
+
+        setSupportActionBar(toolbar)
+        supportActionBar?.setDisplayShowHomeEnabled(true)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        toolbar.setNavigationOnClickListener {
+            onBackPressedDispatcher.onBackPressed()
+        }
+
+        detailAdapter = MedDetailAdapter(
+            context = this,
+            onJustTookItClick = { justTookItButtonPressed() },
+            onRefillClick = { showRefillDialog() },
+            onLogPastDoseClick = { showLogPastDoseDialog() },
+            onActiveToggled = { isChecked -> toggleActiveState(isChecked) },
+            onNotifyToggled = { isChecked -> toggleNotificationState(isChecked) },
+            onDoseClick = { record -> openDoseDetail(record) },
+            onDoseLongClick = { record -> confirmDeleteDose(record) }
+        )
+
+        detailRecycler.layoutManager = LinearLayoutManager(this)
+        detailRecycler.adapter = detailAdapter
+        detailRecycler.itemAnimator = null
+
+        applyEdgeToEdgeInsets(toolbar, detailRecycler)
+
+        medicationDao(applicationContext).getAll().observe(this) {
+            lifecycleScope.launch {
+                refreshFromDatabase()
+            }
+        }
     }
 
-    @Synchronized
-    private fun refreshFromDatabase() {
-        val medId = intent.getLongExtra(getString(R.string.med_id_key), -1L)
-
-        val yesterdayString = context.getString(R.string.yesterday)
-        val todayString = context.getString(R.string.today)
-        val tomorrowString = context.getString(R.string.tomorrow)
-        val dateFormat = context.getString(R.string.date_format)
-
-        val systemIs24Hour = DateFormat.is24HourFormat(context)
-
-        val timeFormat = if (systemIs24Hour) {
-            context.getString(R.string.time_24)
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch {
+            refreshFromDatabase()
+            if (takeMed && medication != null) {
+                takeMed = false
+                justTookItButtonPressed()
+            }
         }
-        else {
-            context.getString(R.string.time_12)
+        startRefresherLoop()
+    }
+
+    override fun onPause() {
+        refreshJob?.cancel()
+        refreshJob = null
+        super.onPause()
+    }
+
+    private suspend fun refreshFromDatabase() {
+        val loaded = withContext(Dispatchers.IO) {
+            val med = medicationDao(applicationContext).get(medId) ?: return@withContext null
+            val now = System.currentTimeMillis()
+            val prevStart = Triple(med.startDay, med.startMonth, med.startYear)
+            med.updateStartsToFuture(now)
+            med.doseRecord.sort()
+            if (Triple(med.startDay, med.startMonth, med.startYear) != prevStart) {
+                medicationDao(applicationContext).updateMedications(med)
+            }
+
+            val typeObj = medicationTypeDao(applicationContext).get(med.typeId)
+            val doseUnitObj = doseUnitDao(applicationContext).get(med.doseUnitId)
+            Triple(med, typeObj, doseUnitObj)
         }
 
-        val locale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            Resources.getSystem().configuration.locales[0]
+        if (loaded == null) {
+            finish()
+            return
+        }
+
+        val (med, typeObj, doseUnitObj) = loaded
+        medication = med
+
+        val now = System.currentTimeMillis()
+        val yesterdayString = getString(R.string.yesterday)
+        val todayString = getString(R.string.today)
+        val tomorrowString = getString(R.string.tomorrow)
+        val dateFormat = getString(R.string.date_format)
+        val timeFormat = if (DateFormat.is24HourFormat(this)) {
+            getString(R.string.time_24)
         } else {
-            Resources.getSystem().configuration.locale
+            getString(R.string.time_12)
+        }
+        val locale = AppLanguageHelper.resolveSystemTargetLocale()
+        val isChinese = AppLanguageHelper.isTargetChinese()
+
+        val isInterval = med.isIntervalFromLastDose()
+        val cooldownMillis = if (isInterval) med.remainingCooldownMillis(now) else 0L
+
+        val scheduleSummaryText = when {
+            isInterval -> {
+                val h = med.intervalFromLastDoseMinutes / 60
+                val m = med.intervalFromLastDoseMinutes % 60
+                getString(R.string.interval_summary_format, h, m)
+            }
+            med.daysOfWeekMask != 0 -> {
+                val timeStr = Medication.formatTimeOnly(med.hour, med.minute, timeFormat, locale)
+                val daysStr = Medication.formatWeekdaysSummary(med.daysOfWeekMask, isChinese)
+                getString(R.string.weekday_schedule_format, timeStr, daysStr)
+            }
+            else -> null
         }
 
-        if (medicationDao(this).medicationExists(medId)) {
-            medication = medicationDao(context).get(medId)
-            medication!!.updateStartsToFuture()
-
-            alarmIntent = AlarmIntentManager.buildNotificationAlarm(context, medication!!)
-
-            calendar.set(Calendar.HOUR_OF_DAY, medication!!.hour)
-            calendar.set(Calendar.MINUTE, medication!!.minute)
-
-            val timeSinceTakenDose = medication!!.timeSinceLastTakenDose()
-            val days = TimeUnit.MILLISECONDS.toDays(timeSinceTakenDose)
-            val hours = TimeUnit.MILLISECONDS.toHours(timeSinceTakenDose) % DAY_TO_HOURS
-            val minutes = TimeUnit.MILLISECONDS.toMinutes(timeSinceTakenDose) % HOUR_TO_MINUTES
-
-            val rxNumberText = if (medication!!.rxNumber == Medication.UNDEFINED) {
-                val undefinedText = getString(R.string.undefined)
-                getString(R.string.rx_number_label_format, undefinedText)
-            }
-            else {
-                getString(R.string.rx_number_label_format, medication!!.rxNumber)
-            }
-
-            val typeName = medicationTypeDao(context).get(medication!!.typeId).name
-
-            var doseAmountLabelVisibility: Int = View.GONE
-            val doseAmountLabelString = if (medication!!.doseUnitId != Medication.DEFAULT_ID && medication!!.amountPerDose != Medication.UNDEFINED_AMOUNT) {
-                val doseValueString = medication!!.amountPerDose.toBigDecimal().stripTrailingZeros().toPlainString()
-                val doseUnitString = doseUnitDao(context).get(medication!!.doseUnitId).unit
-                doseAmountLabelVisibility = View.VISIBLE
-                getString(R.string.dose_amount_label_format, doseValueString, doseUnitString)
-            }
-            else {
-                Medication.UNDEFINED
-            }
-
-            var remainingDosesLabelVisibility: Int = View.GONE
-            val remainingDosesLabelString = if (medication!!.remainingDoses != Medication.UNDEFINED_REMAINING) {
-                remainingDosesLabelVisibility = View.VISIBLE
-                getString(R.string.remaining_doses_label_format, medication!!.remainingDoses)
-            }
-            else {
-                Medication.UNDEFINED
-            }
-
-            mainScope.launch {
-                nameLabel.text = medication!!.name
-                rxNumberLabel.text = rxNumberText
-                typelabel.text = getString(R.string.type_label_format, typeName)
-
-                takeWithFoodLabel.visibility = if (medication!!.takeWithFood) {
-                    View.VISIBLE
-                }
-                else {
-                    View.GONE
-                }
-
-                doseAmountLabel.text = doseAmountLabelString
-                doseAmountLabel.visibility = doseAmountLabelVisibility
-                remainingDosesLabel.text = remainingDosesLabelString
-                remainingDosesLabel.visibility = remainingDosesLabelVisibility
-
-                activeSwitch.isChecked = medication!!.active
-                activeSwitch.setOnCheckedChangeListener { buttonView, isChecked ->
-                    medication!!.active = isChecked
-                    lifecycleScope.launch(lifecycleDispatcher) {
-                        medicationDao(context)
-                            .updateMedications(medication!!)
-                    }
-                }
-
-                if (medication!!.isAsNeeded()) {
-                    timeLabel.visibility = View.GONE
-                    closestDoseLabel.visibility = View.GONE
-                    notificationSwitch.visibility = View.GONE
-                    notificationSwitch.isChecked = false
+        val nextDoseText = when {
+            med.isAsNeeded() -> null
+            isInterval -> {
+                if (cooldownMillis > 0L) {
+                    val totalMin = ((cooldownMillis + 59_999L) / 60_000L).coerceAtLeast(1L)
+                    getString(R.string.interval_cooldown_format, totalMin / 60L, totalMin % 60L)
                 } else {
-                    timeLabel.visibility = View.VISIBLE
-                    val nextDose = medication!!.calculateNextDose().timeInMillis
-                    timeLabel.text =
-                        getString(
-                            R.string.next_dose_label,
-                            Medication.doseString(
-                                yesterdayString,
-                                todayString,
-                                tomorrowString,
-                                nextDose,
-                                dateFormat,
-                                timeFormat,
-                                locale
-                            )
-                        )
-                    closestDoseLabel.visibility = View.VISIBLE
-                    closestDose = medication!!.calculateClosestDose().timeInMillis
-                    closestDoseLabel.text = getString(
-                        R.string.closest_dose_label,
-                        Medication.doseString(
-                            yesterdayString,
-                            todayString,
-                            tomorrowString,
-                            closestDose,
-                            dateFormat,
-                            timeFormat,
-                            locale
-                        )
+                    getString(R.string.interval_ready_now)
+                }
+            }
+            else -> {
+                val nextDose = med.calculateNextDose(now).timeInMillis
+                getString(
+                    R.string.next_dose_label,
+                    Medication.doseString(yesterdayString, todayString, tomorrowString, nextDose, dateFormat, timeFormat, locale)
+                )
+            }
+        }
+
+        val closestDoseText = when {
+            med.isAsNeeded() -> null
+            isInterval -> {
+                if (cooldownMillis > 0L) {
+                    val nextTime = med.nextDoseTimeFromLastDose(now)
+                    getString(
+                        R.string.next_dose_label,
+                        Medication.doseString(yesterdayString, todayString, tomorrowString, nextTime, dateFormat, timeFormat, locale)
                     )
-                    notificationSwitch.visibility = View.VISIBLE
-                    notificationSwitch.isChecked = medication!!.notify
-                    notificationSwitch.setOnCheckedChangeListener { buttonView, isChecked ->
-                        medication!!.notify = isChecked
-                        lifecycleScope.launch(lifecycleDispatcher) {
-                            medicationDao(context)
-                                .updateMedications(medication!!)
-                        }
-                        if (isChecked) {
-                            //Set alarm
-                            AlarmIntentManager.setExact(alarmManager, alarmIntent, medication!!.calculateNextDose().timeInMillis)
-
-                            val receiver = ComponentName(context, ActionReceiver::class.java)
-
-                            context.packageManager.setComponentEnabledSetting(
-                                receiver,
-                                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                                PackageManager.DONT_KILL_APP
-                            )
-                            Toast.makeText(
-                                context,
-                                getString(R.string.notifications_enabled),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        } else {
-                            //Cancel alarm
-                            alarmManager?.cancel(alarmIntent)
-                            Toast.makeText(
-                                context,
-                                getString(R.string.notifications_disabled),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    }
-                }
-
-                val pharmacyText = if (medication!!.pharmacy == Medication.UNDEFINED) {
-                    val undefinedString = getString(R.string.undefined)
-                    getString(R.string.pharmacy_label_format, undefinedString)
-                }
-                else {
-                    getString(R.string.pharmacy_label_format, medication!!.pharmacy)
-                }
-                pharmacyLabel.text = pharmacyText
-
-                detailLabel.text = medication!!.description
-                if (medication!!.description.isEmpty()) {
-                    detailLabel.visibility = View.GONE
-                }
-                else {
-                    detailLabel.visibility = View.VISIBLE
-                }
-
-                doseRecordAdapter = DoseRecordListAdapter(context, medication!!.doseRecord)
-
-                if (!doseRecordAdapter.isEmpty) {
-                    val sampleView = doseRecordAdapter.getView(0, null, previousDosesList)
-                    sampleView.measure(0, 0)
-                    val height =
-                        doseRecordAdapter.count * sampleView.measuredHeight + previousDosesList.dividerHeight * (doseRecordAdapter.count - 1)
-                    previousDosesList.layoutParams =
-                        LinearLayoutCompat.LayoutParams(
-                            LinearLayoutCompat.LayoutParams.MATCH_PARENT,
-                            height
-                        )
-                }
-
-                previousDosesList.adapter = doseRecordAdapter
-                ViewCompat.setNestedScrollingEnabled(outerScroll, true)
-                ViewCompat.setNestedScrollingEnabled(previousDosesList, true)
-
-                justTookItButton.setOnClickListener {
-                    justTookItButtonPressed()
-                }
-
-                medication?.let {
-                    if (it.doseRecord.isNotEmpty()) {
-                        timeSinceDoseLabel.text =
-                            getString(R.string.time_since_dose_template, days, hours, minutes)
-                        timeSinceDoseLabel.visibility = View.VISIBLE
-                    } else {
-                        timeSinceDoseLabel.visibility = View.GONE
-                    }
-                }
-                if (medication!!.closestDoseAlreadyTaken() && !medication!!.isAsNeeded()) {
-                    justTookItButton.text = getString(R.string.took_this_already)
                 } else {
-                    justTookItButton.text = getString(R.string.i_just_took_it)
+                    null
                 }
             }
-            medication!!.doseRecord.sort()
-        }
-        else {
-            mainScope.launch {
-                onBackPressed()
+            else -> {
+                val closestDose = med.calculateClosestDose(now).timeInMillis
+                getString(
+                    R.string.closest_dose_label,
+                    Medication.doseString(yesterdayString, todayString, tomorrowString, closestDose, dateFormat, timeFormat, locale)
+                )
             }
+        }
+
+        val timeSinceMillis = med.timeSinceLastTakenDose(now)
+        val timeSinceText = if (timeSinceMillis >= 0L) {
+            val days = TimeUnit.MILLISECONDS.toDays(timeSinceMillis)
+            val hours = TimeUnit.MILLISECONDS.toHours(timeSinceMillis) % DAY_TO_HOURS
+            val minutes = TimeUnit.MILLISECONDS.toMinutes(timeSinceMillis) % HOUR_TO_MINUTES
+            getString(R.string.time_since_dose_template, days, hours, minutes)
+        } else {
+            null
+        }
+
+        val doseAmountText = if (med.doseUnitId != Medication.DEFAULT_ID &&
+            med.amountPerDose != Medication.UNDEFINED_AMOUNT &&
+            doseUnitObj != null &&
+            doseUnitObj.unit.isNotBlank()
+        ) {
+            val doseValueString = med.amountPerDose.toBigDecimal().stripTrailingZeros().toPlainString()
+            getString(R.string.dose_amount_label_format, doseValueString, doseUnitObj.unit)
+        } else {
+            null
+        }
+
+        val remainingDosesText = if (med.remainingDoses != Medication.UNDEFINED_REMAINING) {
+            getString(R.string.remaining_doses_label_format, med.remainingDoses)
+        } else {
+            null
+        }
+
+        val typeText = if (med.typeId != Medication.DEFAULT_ID && typeObj != null && typeObj.name.isNotBlank()) {
+            getString(R.string.type_label_format, typeObj.name)
+        } else {
+            null
+        }
+
+        val rxText = if (med.rxNumber.isNotBlank()) {
+            getString(R.string.rx_number_label_format, med.rxNumber)
+        } else {
+            null
+        }
+
+        val pharmacyText = if (med.pharmacy.isNotBlank()) {
+            getString(R.string.pharmacy_label_format, med.pharmacy)
+        } else {
+            null
+        }
+
+        val headerState = MedDetailHeaderState(
+            medId = med.id,
+            name = med.name,
+            profileName = med.profileName,
+            isAsNeeded = med.isAsNeeded(),
+            isIntervalMode = isInterval,
+            isCooldownActive = cooldownMillis > 0L,
+            active = med.active,
+            notify = med.notify,
+            scheduleSummaryText = scheduleSummaryText,
+            nextDoseText = nextDoseText,
+            closestDoseText = closestDoseText,
+            timeSinceText = timeSinceText,
+            closestDoseAlreadyTaken = med.closestDoseAlreadyTaken(now),
+            isLowSupply = med.isLowSupply(),
+            remainingDoses = med.remainingDoses,
+            doseAmountText = doseAmountText,
+            remainingDosesText = remainingDosesText,
+            takeWithFood = med.takeWithFood,
+            typeText = typeText,
+            rxNumberText = rxText,
+            pharmacyText = pharmacyText,
+            description = med.description,
+            historyCount = med.doseRecord.size,
+            elderMode = AppPreferences.isElderMode(this)
+        )
+
+        val rows = ArrayList<MedDetailRow>(med.doseRecord.size + 2)
+        rows.add(MedDetailRow.Header(headerState))
+        if (med.doseRecord.isEmpty()) {
+            rows.add(MedDetailRow.EmptyHistory)
+        } else {
+            med.doseRecord.forEachIndexed { index, record ->
+                rows.add(MedDetailRow.DoseItem(record, index))
+            }
+        }
+        detailAdapter.submitList(rows)
+    }
+
+    private fun showRefillDialog() {
+        val currentMed = medication ?: return
+        val dp = resources.displayMetrics.density
+        val pad = (20 * dp).toInt()
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, (12 * dp).toInt(), pad, 0)
+        }
+
+        val inputLayout = TextInputLayout(this).apply {
+            hint = getString(R.string.refill_custom_hint)
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+        }
+        val quantityInput = TextInputEditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText("30")
+            setSelection(text?.length ?: 0)
+        }
+        inputLayout.addView(quantityInput)
+
+        val chipGroup = ChipGroup(this).apply {
+            isSingleLine = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = (12 * dp).toInt()
+            }
+        }
+        listOf(7, 14, 30, 60).forEach { preset ->
+            val chip = Chip(this).apply {
+                text = "+$preset"
+                isClickable = true
+                setOnClickListener {
+                    quantityInput.setText(preset.toString())
+                    quantityInput.setSelection(quantityInput.text?.length ?: 0)
+                }
+            }
+            chipGroup.addView(chip)
+        }
+
+        container.addView(chipGroup)
+        container.addView(inputLayout)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.refill_dialog_title))
+            .setView(container)
+            .setNegativeButton(getString(R.string.cancel), null)
+            .setPositiveButton(getString(R.string.confirm)) { _, _ ->
+                val addQty = quantityInput.text?.toString()?.trim()?.toIntOrNull() ?: 0
+                if (addQty <= 0) return@setPositiveButton
+                lifecycleScope.launch {
+                    val newRemaining = withContext(Dispatchers.IO) {
+                        val dao = medicationDao(applicationContext)
+                        val latest = dao.get(currentMed.id) ?: return@withContext null
+                        latest.remainingDoses = if (latest.remainingDoses == Medication.UNDEFINED_REMAINING) {
+                            addQty
+                        } else {
+                            (latest.remainingDoses.coerceAtLeast(0)) + addQty
+                        }
+                        dao.updateMedications(latest)
+                        AutoBackupManager.triggerIfEnabled(applicationContext)
+                        WidgetRefreshHelper.notifyAllWidgets(applicationContext)
+                        latest.remainingDoses
+                    } ?: return@launch
+                    Toast.makeText(
+                        this@MedDetailActivity,
+                        getString(R.string.refill_added_toast, addQty, newRemaining),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    refreshFromDatabase()
+                }
+            }
+            .show()
+    }
+
+    private fun showLogPastDoseDialog() {
+        val currentMed = medication ?: return
+        val dp = resources.displayMetrics.density
+        val pad = (20 * dp).toInt()
+        val is24Hour = DateFormat.is24HourFormat(this)
+        val timeFormat = if (is24Hour) getString(R.string.time_24) else getString(R.string.time_12)
+        val dateFormat = getString(R.string.date_format)
+        val locale = AppLanguageHelper.resolveSystemTargetLocale()
+
+        val cal = Calendar.getInstance()
+        var pickedYear = cal.get(Calendar.YEAR)
+        var pickedMonth = cal.get(Calendar.MONTH)
+        var pickedDay = cal.get(Calendar.DAY_OF_MONTH)
+        var pickedHour = cal.get(Calendar.HOUR_OF_DAY)
+        var pickedMinute = cal.get(Calendar.MINUTE)
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, (12 * dp).toInt(), pad, 0)
+        }
+
+        val buttonsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = (12 * dp).toInt()
+            }
+        }
+
+        val dateButton = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = Medication.formatDateOnly(pickedYear, pickedMonth, pickedDay, dateFormat, locale)
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f).apply {
+                marginEnd = (6 * dp).toInt()
+            }
+        }
+
+        val timeButton = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = Medication.formatTimeOnly(pickedHour, pickedMinute, timeFormat, locale)
+            isAllCaps = false
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = (6 * dp).toInt()
+            }
+        }
+
+        dateButton.setOnClickListener {
+            val utcCal = Calendar.getInstance(TimeZone.getTimeZone(getString(R.string.utc))).apply {
+                clear()
+                set(pickedYear, pickedMonth, pickedDay, 0, 0, 0)
+            }
+            val picker = MaterialDatePicker.Builder.datePicker()
+                .setSelection(utcCal.timeInMillis)
+                .setTitleText(getString(R.string.log_past_dose))
+                .build()
+            picker.addOnPositiveButtonClickListener { selection ->
+                utcCal.timeInMillis = selection
+                pickedYear = utcCal.get(Calendar.YEAR)
+                pickedMonth = utcCal.get(Calendar.MONTH)
+                pickedDay = utcCal.get(Calendar.DAY_OF_MONTH)
+                dateButton.text = Medication.formatDateOnly(pickedYear, pickedMonth, pickedDay, dateFormat, locale)
+            }
+            picker.show(supportFragmentManager, "past_dose_date_picker")
+        }
+
+        timeButton.setOnClickListener {
+            val picker = MaterialTimePicker.Builder()
+                .setTimeFormat(if (is24Hour) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H)
+                .setHour(pickedHour)
+                .setMinute(pickedMinute)
+                .setTitleText(getString(R.string.select_a_time))
+                .build()
+            picker.addOnPositiveButtonClickListener {
+                pickedHour = picker.hour
+                pickedMinute = picker.minute
+                timeButton.text = Medication.formatTimeOnly(pickedHour, pickedMinute, timeFormat, locale)
+            }
+            picker.show(supportFragmentManager, "past_dose_time_picker")
+        }
+
+        buttonsRow.addView(dateButton)
+        buttonsRow.addView(timeButton)
+
+        val noteLayout = TextInputLayout(this).apply {
+            hint = getString(R.string.dose_note_hint)
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+        }
+        val noteInput = TextInputEditText(this).apply {
+            maxLines = 3
+        }
+        noteLayout.addView(noteInput)
+
+        val deductCheckBox = CheckBox(this).apply {
+            text = getString(R.string.deduct_remaining_checkbox)
+            isChecked = true
+            visibility = if (currentMed.remainingDoses != Medication.UNDEFINED_REMAINING) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = (8 * dp).toInt()
+            }
+        }
+
+        container.addView(buttonsRow)
+        container.addView(noteLayout)
+        container.addView(deductCheckBox)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.log_past_dose))
+            .setView(container)
+            .setNegativeButton(getString(R.string.cancel), null)
+            .setPositiveButton(getString(R.string.save)) { _, _ ->
+                val targetCal = Calendar.getInstance().apply {
+                    clear()
+                    set(pickedYear, pickedMonth, pickedDay, pickedHour, pickedMinute, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+                val noteText = noteInput.text?.toString()?.trim()?.ifBlank { null }
+                val deduct = deductCheckBox.visibility == View.VISIBLE && deductCheckBox.isChecked
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) {
+                        val dao = medicationDao(applicationContext)
+                        val latest = dao.get(currentMed.id) ?: return@withContext
+                        var timestamp = targetCal.timeInMillis
+                        while (latest.doseRecord.any { it.doseTime == timestamp }) {
+                            timestamp += 1L
+                        }
+                        val closest = if (latest.isAsNeeded() || latest.isIntervalFromLastDose()) {
+                            DoseRecord.NONE
+                        } else {
+                            latest.calculateClosestDoseForTime(timestamp, allowPreStart = true).timeInMillis
+                        }
+                        latest.addNewTakenDose(DoseRecord(timestamp, closest, noteText), deductRemaining = deduct)
+                        dao.updateMedications(latest)
+                        if (latest.isIntervalFromLastDose()) {
+                            AlarmIntentManager.syncMedicationAlarm(applicationContext, latest)
+                        }
+                        AutoBackupManager.triggerIfEnabled(applicationContext)
+                        WidgetRefreshHelper.notifyAllWidgets(applicationContext)
+                    }
+                    Toast.makeText(this@MedDetailActivity, getString(R.string.past_dose_logged), Toast.LENGTH_SHORT).show()
+                    refreshFromDatabase()
+                }
+            }
+            .show()
+    }
+
+    private fun toggleActiveState(isChecked: Boolean) {
+        val currentMed = medication ?: return
+        if (currentMed.active == isChecked) return
+        currentMed.active = isChecked
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                medicationDao(applicationContext).updateMedications(currentMed)
+                AlarmIntentManager.syncMedicationAlarm(applicationContext, currentMed)
+                WidgetRefreshHelper.notifyAllWidgets(applicationContext)
+            }
+            refreshFromDatabase()
         }
     }
 
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        val inflater: MenuInflater = menuInflater
-        inflater.inflate(R.menu.med_detail_menu, menu)
+    private fun toggleNotificationState(isChecked: Boolean) {
+        val currentMed = medication ?: return
+        if (currentMed.notify == isChecked) return
+        currentMed.notify = isChecked
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                medicationDao(applicationContext).updateMedications(currentMed)
+                AlarmIntentManager.syncMedicationAlarm(applicationContext, currentMed)
+            }
+            Toast.makeText(
+                this@MedDetailActivity,
+                getString(if (isChecked) R.string.notifications_enabled else R.string.notifications_disabled),
+                Toast.LENGTH_SHORT
+            ).show()
+            refreshFromDatabase()
+        }
+    }
+
+    private fun openDoseDetail(record: DoseRecord) {
+        val currentMed = medication ?: return
+        val detailIntent = Intent(this, DoseDetailActivity::class.java).apply {
+            putExtra(getString(R.string.med_id_key), currentMed.id)
+            putExtra(getString(R.string.dose_time_key), record.doseTime)
+            putExtra(getString(R.string.time_taken_key), record.closestDose)
+        }
+        startActivity(detailIntent)
+    }
+
+    private fun confirmDeleteDose(record: DoseRecord) {
+        val yesterdayString = getString(R.string.yesterday)
+        val todayString = getString(R.string.today)
+        val tomorrowString = getString(R.string.tomorrow)
+        val dateFormat = getString(R.string.date_format)
+        val timeFormat = if (DateFormat.is24HourFormat(this)) {
+            getString(R.string.time_24)
+        } else {
+            getString(R.string.time_12)
+        }
+        val locale = AppLanguageHelper.resolveSystemTargetLocale()
+
+        val formattedTime = Medication.doseString(
+            yesterdayString,
+            todayString,
+            tomorrowString,
+            record.doseTime,
+            dateFormat,
+            timeFormat,
+            locale
+        )
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.are_you_sure))
+            .setMessage("${getString(R.string.dose_record_delete_warning)}\n\n$formattedTime")
+            .setNegativeButton(getString(R.string.cancel)) { dialog, _ -> dialog.dismiss() }
+            .setPositiveButton(getString(R.string.confirm)) { _, _ ->
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(getString(R.string.was_this_dose_really_taken))
+                    .setMessage(getString(R.string.remaining_doses_correction_message))
+                    .setPositiveButton(getString(R.string.yes)) { _, _ ->
+                        deleteDoseRecord(record, realDose = true)
+                    }
+                    .setNegativeButton(getString(R.string.no)) { _, _ ->
+                        deleteDoseRecord(record, realDose = false)
+                    }
+                    .show()
+            }
+            .show()
+    }
+
+    private fun deleteDoseRecord(record: DoseRecord, realDose: Boolean) {
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                val currentMed = medicationDao(applicationContext).get(medId) ?: return@withContext
+                val proofDao = proofImageDao(applicationContext)
+                proofDao.get(currentMed.id, record.doseTime)?.let { proof ->
+                    proof.deleteImageFile(imageFolder)
+                    proofDao.delete(proof)
+                }
+                currentMed.removeTakenDose(record, realDose)
+                medicationDao(applicationContext).updateMedications(currentMed)
+                if (currentMed.isIntervalFromLastDose()) {
+                    AlarmIntentManager.syncMedicationAlarm(applicationContext, currentMed)
+                }
+                AutoBackupManager.triggerIfEnabled(applicationContext)
+                WidgetRefreshHelper.notifyAllWidgets(applicationContext)
+            }
+            refreshFromDatabase()
+        }
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.med_detail_menu, menu)
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
+            R.id.stats_calendar -> {
+                val statsIntent = Intent(this, StatsAndCalendarActivity::class.java).apply {
+                    putExtra(getString(R.string.med_id_key), medId)
+                }
+                startActivity(statsIntent)
+                true
+            }
             R.id.delete -> {
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(getString(R.string.are_you_sure))
-                    .setMessage(getString(R.string.medication_delete_warning))
-                    .setNegativeButton(getString(R.string.cancel)) { dialog, which ->
-                        dialog.dismiss()
-                    }
-                    .setPositiveButton(getString(R.string.confirm)) { dialog, which ->
-
-                        lifecycleScope.launch(lifecycleDispatcher) {
-                            val db = MedicationDB.getInstance(context)
-                            alarmManager?.cancel(alarmIntent)
-                            withContext(Dispatchers.IO) {
-                                val proofImages =
-                                    db.proofImageDao().getProofImagesByMedId(medication!!.id)
-                                proofImages.forEach { proofImage ->
-
-                                    imageFolder?.apply {
-                                        proofImage.deleteImageFile(imageFolder!!)
-                                    }
-                                    db.proofImageDao().delete(proofImage)
-
-                                }
-
-                                db.medicationDao().delete(medication!!)
-                            }
-                            finish()
-                        }
-                    }
-                    .show()
+                confirmDeleteMedication()
                 true
             }
             R.id.edit -> {
-                val editIntent = Intent(this, EditMedActivity::class.java)
-                editIntent.putExtra(
-                    getString(R.string.med_id_key),
-                    intent.getLongExtra(getString(R.string.med_id_key), -1)
-                )
+                val editIntent = Intent(this, EditMedActivity::class.java).apply {
+                    putExtra(getString(R.string.med_id_key), medId)
+                }
                 editResultStarter.launch(editIntent)
+                true
+            }
+            R.id.clear_history -> {
+                showClearHistoryDialog()
                 true
             }
             else -> super.onOptionsItemSelected(item)
         }
     }
 
+    private fun confirmDeleteMedication() {
+        val currentMed = medication ?: return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.are_you_sure))
+            .setMessage(getString(R.string.medication_delete_warning))
+            .setNegativeButton(getString(R.string.cancel)) { dialog, _ -> dialog.dismiss() }
+            .setPositiveButton(getString(R.string.confirm)) { _, _ ->
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) {
+                        AlarmIntentManager.cancelMedicationAlarm(applicationContext, currentMed.id)
+                        NotificationManagerCompat.from(applicationContext).cancel(currentMed.id.toInt())
+                        val db = MedicationDB.getInstance(applicationContext)
+                        db.proofImageDao().getProofImagesByMedId(currentMed.id).forEach { proof ->
+                            proof.deleteImageFile(imageFolder)
+                            db.proofImageDao().delete(proof)
+                        }
+                        db.medicationDao().delete(currentMed)
+                        AutoBackupManager.triggerIfEnabled(applicationContext)
+                        WidgetRefreshHelper.notifyAllWidgets(applicationContext)
+                    }
+                    finish()
+                }
+            }
+            .show()
+    }
+
+    private fun showClearHistoryDialog() {
+        val options = arrayOf(
+            getString(R.string.clear_history_older_30),
+            getString(R.string.clear_history_older_90),
+            getString(R.string.clear_history_all)
+        )
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.clear_dose_history))
+            .setItems(options) { _, which ->
+                val cutoffMillis = when (which) {
+                    0 -> System.currentTimeMillis() - TimeUnit.DAYS.toMillis(30)
+                    1 -> System.currentTimeMillis() - TimeUnit.DAYS.toMillis(90)
+                    else -> Long.MAX_VALUE
+                }
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(getString(R.string.are_you_sure))
+                    .setMessage(getString(R.string.clear_history_confirm_message))
+                    .setNegativeButton(getString(R.string.cancel)) { dialog, _ -> dialog.dismiss() }
+                    .setPositiveButton(getString(R.string.confirm)) { _, _ ->
+                        pruneDoseHistory(cutoffMillis)
+                    }
+                    .show()
+            }
+            .setNegativeButton(getString(R.string.cancel), null)
+            .show()
+    }
+
+    private fun pruneDoseHistory(cutoffMillis: Long) {
+        lifecycleScope.launch {
+            val removedCount = withContext(Dispatchers.IO) {
+                val currentMed = medicationDao(applicationContext).get(medId) ?: return@withContext 0
+                val toRemove = currentMed.doseRecord.filter { it.doseTime < cutoffMillis }
+                if (toRemove.isEmpty()) return@withContext 0
+
+                val proofDao = proofImageDao(applicationContext)
+                toRemove.forEach { record ->
+                    proofDao.get(currentMed.id, record.doseTime)?.let { proof ->
+                        proof.deleteImageFile(imageFolder)
+                        proofDao.delete(proof)
+                    }
+                }
+                currentMed.doseRecord.removeAll(toRemove.toSet())
+                medicationDao(applicationContext).updateMedications(currentMed)
+                if (currentMed.isIntervalFromLastDose()) {
+                    AlarmIntentManager.syncMedicationAlarm(applicationContext, currentMed)
+                }
+                AutoBackupManager.triggerIfEnabled(applicationContext)
+                WidgetRefreshHelper.notifyAllWidgets(applicationContext)
+                toRemove.size
+            }
+            val msg = if (removedCount > 0) {
+                getString(R.string.clear_history_done, removedCount)
+            } else {
+                getString(R.string.clear_history_none)
+            }
+            Toast.makeText(this@MedDetailActivity, msg, Toast.LENGTH_SHORT).show()
+            refreshFromDatabase()
+        }
+    }
+
     @Throws(IOException::class)
     private fun createImageFile(medId: Long, doseTime: Long): File {
-        val medIdString = medId.toString()
-        val doseTimeString = doseTime.toString()
-        val storageDir = imageFolder
-        if (storageDir != null && !storageDir.exists()) {
-            try {
-                storageDir.mkdir()
-            }
-            catch (exception: SecurityException) {
-                exception.printStackTrace()
-            }
+        if (!imageFolder.exists()) {
+            imageFolder.mkdirs()
         }
         return File.createTempFile(
-            medIdString + IMAGE_NAME_SEPARATOR + doseTimeString,
+            "$medId$IMAGE_NAME_SEPARATOR$doseTime",
             IMAGE_EXTENSION,
-            storageDir
-        ).apply {
-            currentPhotoPath = name
-        }
+            imageFolder
+        )
     }
 
     private fun startTakePictureIntent(medId: Long, doseTime: Long) {
-        lifecycleScope.launch(lifecycleDispatcher) {
-            Intent(MediaStore.ACTION_IMAGE_CAPTURE).also { takePictureIntent ->
-                takePictureIntent.resolveActivity(packageManager)?.also {
-
-                    val photoFile: File? = withContext(Dispatchers.IO) {
-                        runCatching {
-                            createImageFile(medId, doseTime)
-                        }
-                    }.getOrNull()
-
-                    photoFile?.also { file ->
-                        val photoURI: Uri = FileProvider.getUriForFile(
-                            context,
-                            getString(R.string.file_provider),
-                            file
-                        )
-                        photoResultStarter.launch(photoURI)
-                    }
-                }
+        lifecycleScope.launch {
+            val takePictureIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+            if (takePictureIntent.resolveActivity(packageManager) == null) {
+                Toast.makeText(this@MedDetailActivity, getString(R.string.camera_unavailable), Toast.LENGTH_LONG).show()
+                return@launch
             }
-        }
-    }
 
-    private fun createDose(): DoseRecord {
-        val calendar = Calendar.getInstance()
-        return if (medication!!.isAsNeeded()) {
-            DoseRecord(calendar.timeInMillis)
-        } else {
-            DoseRecord(
-                calendar.timeInMillis,
-                medication!!.calculateClosestDose().timeInMillis
-            )
-        }
-    }
-
-    private fun saveDose(newDose: DoseRecord) {
-        medication!!.addNewTakenDose(newDose)
-
-        if (!medication!!.isAsNeeded()) {
-            justTookItButton.text = getString(R.string.took_this_already)
-        }
-
-        doseRecordAdapter.notifyDataSetChanged()
-        lifecycleScope.launch(lifecycleDispatcher) {
-            val db = MedicationDB.getInstance(context)
-            db.medicationDao().updateMedications(medication!!)
-            with(NotificationManagerCompat.from(context.applicationContext)) {
-                cancel(medication!!.id.toInt())
+            val photoFile = withContext(Dispatchers.IO) {
+                runCatching { createImageFile(medId, doseTime) }.getOrNull()
             }
-        }
+            if (photoFile == null) {
+                Toast.makeText(this@MedDetailActivity, getString(R.string.failed_to_get_proof), Toast.LENGTH_SHORT).show()
+                return@launch
+            }
 
-        if (!doseRecordAdapter.isEmpty) {
-            val sampleView = doseRecordAdapter.getView(0, null, previousDosesList)
-            sampleView.measure(0, 0)
-            val height =
-                doseRecordAdapter.count * sampleView.measuredHeight + previousDosesList.dividerHeight * (doseRecordAdapter.count - 1)
-            previousDosesList.layoutParams =
-                LinearLayoutCompat.LayoutParams(
-                    LinearLayoutCompat.LayoutParams.MATCH_PARENT,
-                    height
+            currentPhotoFile = photoFile
+            currentPhotoName = photoFile.name
+            try {
+                val photoUri: Uri = FileProvider.getUriForFile(
+                    this@MedDetailActivity,
+                    "${BuildConfig.APPLICATION_ID}.fileprovider",
+                    photoFile
                 )
+                AppLockManager.suppressNextBackgroundLock()
+                photoResultStarter.launch(photoUri)
+            } catch (e: ActivityNotFoundException) {
+                photoFile.delete()
+                currentPhotoFile = null
+                currentPhotoName = null
+                Toast.makeText(this@MedDetailActivity, getString(R.string.camera_unavailable), Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                e.printStackTrace()
+                photoFile.delete()
+                currentPhotoFile = null
+                currentPhotoName = null
+                Toast.makeText(this@MedDetailActivity, getString(R.string.failed_to_get_proof), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun createDose(currentMed: Medication): DoseRecord {
+        val now = System.currentTimeMillis()
+        return if (currentMed.isAsNeeded() || currentMed.isIntervalFromLastDose()) {
+            DoseRecord(now)
+        } else {
+            DoseRecord(now, currentMed.calculateClosestDose(now).timeInMillis)
+        }
+    }
+
+    private fun saveDose(currentMed: Medication, newDose: DoseRecord, proofImage: ProofImage? = null) {
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                val latestMed = medicationDao(applicationContext).get(currentMed.id) ?: currentMed
+                latestMed.addNewTakenDose(newDose)
+                medicationDao(applicationContext).updateMedications(latestMed)
+                if (proofImage != null) {
+                    proofImageDao(applicationContext).insertAll(proofImage)
+                }
+                NotificationManagerCompat.from(applicationContext).cancel(latestMed.id.toInt())
+                AlarmIntentManager.cancelRepeatAlarm(applicationContext, latestMed.id)
+                if (latestMed.isIntervalFromLastDose()) {
+                    AlarmIntentManager.syncMedicationAlarm(applicationContext, latestMed)
+                }
+                AutoBackupManager.triggerIfEnabled(applicationContext)
+                WidgetRefreshHelper.notifyAllWidgets(applicationContext)
+            }
+            Toast.makeText(
+                this@MedDetailActivity,
+                getString(if (proofImage != null) R.string.dose_and_proof_saved else R.string.dose_recorded),
+                Toast.LENGTH_SHORT
+            ).show()
+            refreshFromDatabase()
         }
     }
 
     private fun justTookItButtonPressed() {
-        if (medication!!.active) {
-            medication!!.updateStartsToFuture()
-            if (medication!!.closestDoseAlreadyTaken() && !medication!!.isAsNeeded()) {
-                Toast.makeText(this, getString(R.string.already_took_dose), Toast.LENGTH_SHORT)
-                    .show()
-            }
-            else if (!medication!!.hasDoseRemaining()) {
+        val currentMed = medication ?: return
+        if (!currentMed.active) return
+
+        val now = System.currentTimeMillis()
+        currentMed.updateStartsToFuture(now)
+        when {
+            !currentMed.hasDoseRemaining() -> {
                 Toast.makeText(this, getString(R.string.no_remaining_doses_message), Toast.LENGTH_LONG).show()
             }
-            else {
-                if (medication!!.requirePhotoProof) {
-                    startTakePictureIntent(medication!!.id, System.currentTimeMillis())
-                } else {
-                    saveDose(createDose())
-                }
+            currentMed.isIntervalFromLastDose() && currentMed.isCooldownActive(now) -> {
+                val remMillis = currentMed.remainingCooldownMillis(now)
+                val totalMin = ((remMillis + 59_999L) / 60_000L).coerceAtLeast(1L)
+                val hours = totalMin / 60L
+                val minutes = totalMin % 60L
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(getString(R.string.interval_cooldown_warning_title))
+                    .setMessage(getString(R.string.interval_cooldown_warning_message, hours, minutes))
+                    .setNegativeButton(getString(R.string.cancel), null)
+                    .setPositiveButton(getString(R.string.confirm)) { _, _ ->
+                        proceedToRecordDose(currentMed, System.currentTimeMillis())
+                    }
+                    .show()
+            }
+            !currentMed.isAsNeeded() && !currentMed.isIntervalFromLastDose() && currentMed.closestDoseAlreadyTaken(now) -> {
+                Toast.makeText(this, getString(R.string.already_took_dose), Toast.LENGTH_SHORT).show()
+            }
+            else -> {
+                proceedToRecordDose(currentMed, now)
             }
         }
     }
 
-    override fun onPause() {
-        runBlocking {
-            stopRefresherLoop(refreshJob)
+    private fun proceedToRecordDose(currentMed: Medication, now: Long) {
+        if (currentMed.requirePhotoProof) {
+            startTakePictureIntent(currentMed.id, now)
+        } else {
+            saveDose(currentMed, createDose(currentMed))
         }
-        super.onPause()
     }
 
-    private fun startRefresherLoop(medId: Long): Job {
-        return lifecycleScope.launch(lifecycleDispatcher) {
-            while (medicationDao(context).medicationExists(medId)) {
-
-                val medication = medicationDao(context).get(medId)
-
-                val transitionDelay = medication.closestDoseTransitionTime() - System.currentTimeMillis()
-
-                val delayDuration =
-                    when {
-                        transitionDelay < MINIMUM_DELAY -> {
-                            MINIMUM_DELAY
-                        }
-                        transitionDelay in MINIMUM_DELAY until MAXIMUM_DELAY -> {
-                            transitionDelay
-                        }
-                        else -> {
-                            MAXIMUM_DELAY
-                        }
-                    }
-
+    private fun startRefresherLoop() {
+        refreshJob?.cancel()
+        refreshJob = lifecycleScope.launch {
+            while (isActive) {
+                val currentMed = medication
+                val delayDuration = if (currentMed == null || currentMed.isAsNeeded()) {
+                    MAXIMUM_DELAY
+                } else if (currentMed.isIntervalFromLastDose()) {
+                    MAXIMUM_DELAY
+                } else {
+                    val now = System.currentTimeMillis()
+                    (currentMed.closestDoseTransitionTime(now) - now).coerceIn(MINIMUM_DELAY, MAXIMUM_DELAY)
+                }
                 delay(delayDuration)
                 refreshFromDatabase()
             }
-        }
-
-    }
-
-    private suspend fun stopRefresherLoop(refresher: Job?) {
-        runCatching {
-            refresher?.cancelAndJoin()
-        }.onFailure { throwable ->
-            throwable.printStackTrace()
         }
     }
 }

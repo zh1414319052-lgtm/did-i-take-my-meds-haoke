@@ -21,8 +21,8 @@
         path="." />
     <files-path
         name="image_path"
-        path="@string/image_path" />
+        path="images/" />
     <files-path
         name="tmp"
-        path="@string/temp_dir" />
+        path="tmp/" />
 </paths>

@@ -29,12 +29,12 @@ data class ProofImage(
     val filePath: String
 ) {
 
-    fun deleteImageFile(storageDir: File) {
-        val imageFile = File(storageDir.absolutePath + filePath)
-
-        if (imageFile.exists() && imageFile.canWrite()) {
+    fun deleteImageFile(storageDir: File): Boolean {
+        val imageFile = File(storageDir, filePath)
+        return if (imageFile.exists() && imageFile.canWrite()) {
             imageFile.delete()
+        } else {
+            false
         }
     }
-
 }

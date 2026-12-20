@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <!--Did I Take My Meds? is a FOSS app to keep track of medications
     Did I Take My Meds? is designed to help prevent a user from skipping doses and/or overdosing
     Copyright (C) 2021  Noah Stanford <noahstandingford@gmail.com>
@@ -16,26 +17,29 @@
     along with this program.  If not, see https://www.gnu.org/licenses.-->
 <resources>
     <string name="app_name">Did I Take My Meds?</string>
+    <string name="app_name_short">Did I Take My Meds?</string>
     <string name="add">Add</string>
-    <string name="add_medications">Add medications to your list</string>
+    <string name="add_medications">Tap + to add your first medication</string>
     <string name="medication_name">Medication name</string>
     <string name="description">Description</string>
-    <string name="select_a_time">select a time</string>
+    <string name="select_a_time">Select a time</string>
     <string name="time_picker_tag" translatable="false">time_picker</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="pick_a_time">Pick a time before saving</string>
-    <string name="fill_fields">Fill out name before saving</string>
+    <string name="fill_fields">Fill out medication name before saving</string>
     <string name="med_saved">Medication saved</string>
     <string name="cancelled">New medication cancelled</string>
     <string name="time_24">H:mm</string>
-    <string name="time_12">h:mma</string>
+    <string name="time_12">h:mm a</string>
     <string name="sample_medicine">Sample Medicine</string>
-    <string name="midnight">12:00AM</string>
+    <string name="midnight">12:00 AM</string>
     <string name="sample_description">This is a sample description of a medication. It has multiple sentences and covers multiple lines.</string>
-    <string name="previous_doses">Previous doses:</string>
+    <string name="previous_doses">Previous doses</string>
+    <string name="history_count_format">Previous doses (%1$d)</string>
+    <string name="previous_doses_empty">No doses logged yet</string>
     <string name="i_just_took_it">I just took it!</string>
-    <string name="closest_dose_sample">Closest dose: 1:00PM today</string>
+    <string name="closest_dose_sample">Closest dose: 1:00 PM Today</string>
     <string name="med_position_key" translatable="false">medication_position</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
@@ -44,26 +48,34 @@
     <string name="already_took_dose">You already took this dose\nI hope you didn\'t take it again</string>
     <string name="date_format">MMM d, yyyy</string>
     <string name="time_taken">Time taken: %1$s</string>
-    <string name="delete">delete</string>
+    <string name="delete">Delete</string>
     <string name="are_you_sure">Are you sure?</string>
-    <string name="medication_delete_warning">The medication will be permanently deleted</string>
-    <string name="confirm">confirm</string>
+    <string name="medication_delete_warning">This medication and its dose history will be permanently deleted.</string>
+    <string name="confirm">Confirm</string>
     <string name="took_this_already">You took this already</string>
     <string name="edit">Edit</string>
     <string name="edit_cancelled">Edit cancelled</string>
     <string name="notifications_enabled">Notifications enabled</string>
     <string name="notifications_disabled">Notifications disabled</string>
     <string name="channel_name" translatable="false">did_i_take_my_meds</string>
-    <string name="channel_description">reminder notifications</string>
+    <string name="channel_display_name">Medication Reminders</string>
+    <string name="channel_description">Scheduled dose reminder notifications</string>
+    <string name="status_channel_id" translatable="false">did_i_take_my_meds_status</string>
+    <string name="status_channel_name">Dose Confirmations</string>
+    <string name="status_channel_description">Silent confirmation after marking a dose taken</string>
     <string name="med_id_key" translatable="false">med_id</string>
     <string name="time_for_your_dose">Time for your dose</string>
     <string name="new_medication">New Medication</string>
     <string name="medication_details">Medication Details</string>
     <string name="edit_medication">Edit Medication</string>
     <string name="about">About</string>
-    <string name="app_description">v%1$s by Noah Stanford (aka CorruptedArk)\n\nDid I Take My Meds? is a FOSS app to keep track of medications\nDid I Take My Meds? is designed to help prevent a user from skipping doses and/or overdosing\nCopyright © 2021  Noah Stanford noahstandingford@gmail.com\n\nDid I Take My Meds? is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nDid I Take My Meds? is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details.\n\nYou should have received a copy of the GNU General Public License along with this program. If not, see https://www.gnu.org/licenses.</string>
-    <string name="support_me_on_liberapay">Support me on Liberapay</string>
-    <string name="view_the_project_on_github">View the project on GitHub</string>
+    <string name="haoke_community_notice">Community-enhanced build based on Did I Take My Meds? (CorruptedArk, GPL-3.0). Not an official upstream release. All medication records stay strictly local; only optional read-only signed update checks contact haoke.org without uploading personal data.</string>
+    <string name="haoke_tools">Haoke Tools</string>
+    <string name="haoke_url" translatable="false">https://haoke.org</string>
+    <string name="no_browser_found">No browser app available to open this link</string>
+    <string name="app_description">v%1$s by Noah Stanford (aka CorruptedArk)\n\nDid I Take My Meds? is a FOSS app to keep track of medications.\nDid I Take My Meds? is designed to help prevent a user from skipping doses and/or overdosing.\nCopyright © 2021 Noah Stanford &lt;noahstandingford@gmail.com&gt;\n\nDid I Take My Meds? is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nDid I Take My Meds? is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.\n\nYou should have received a copy of the GNU General Public License along with this program. If not, see https://www.gnu.org/licenses.</string>
+    <string name="support_me_on_liberapay">Support original author on Liberapay</string>
+    <string name="view_the_project_on_github">View upstream project on GitHub</string>
     <string name="github_link" translatable="false">https://github.com/CorruptedArk/did-i-take-my-meds</string>
     <string name="liberapay_link" translatable="false">https://liberapay.com/CorruptedArk</string>
     <string name="play_release" translatable="false">playRelease</string>
@@ -75,7 +87,7 @@
     <string name="taken_as_needed">Taken as needed</string>
     <string name="hello_blank_fragment">Hello blank fragment</string>
     <string name="select_a_start_date">Start date</string>
-    <string name="time_between_doses">Time between doses:</string>
+    <string name="time_between_doses">Time between doses</string>
     <string name="days">Day(s)</string>
     <string name="weeks">Week(s)</string>
     <string name="months">Month(s)</string>
@@ -83,39 +95,51 @@
     <string name="schedule_dose">Schedule dose</string>
     <string name="schedule_picker_tag" translatable="false">schedule_picker</string>
     <string name="date_picker_tag" translatable="false">date_picker</string>
-    <string name="schedule_format">%1$s\nStarts %2$s\nRepeats every\n%3$d day(s), %4$d week(s),\n%5$d month(s), %6$d year(s)</string>
+    <string name="schedule_format">%1$s · Starts %2$s\nRepeats every %3$d d, %4$d wk, %5$d mo, %6$d yr</string>
     <string name="utc" translatable="false">UTC</string>
     <string name="fill_out_all_schedules">Fill out all schedules before saving</string>
-    <string name="fill_out_schedule">Fill out schedule before confirming</string>
+    <string name="fill_out_schedule">Fill out time, start date, and interval before confirming</string>
     <string name="next_dose_label">Next dose: %1$s</string>
     <string name="taken">Taken</string>
     <string name="not_taken">Not taken</string>
     <string name="sort">Sort</string>
     <string name="sort_key" translatable="false">Sort</string>
+    <string name="sort_by_time_toast">Sorted by dose time</string>
+    <string name="sort_by_name_toast">Sorted by medication name</string>
+    <string name="sort_by_type_toast">Sorted by medication type</string>
     <string name="restore_database">Restore database</string>
     <string name="back_up_database">Back up database</string>
-    <string name="database_is_invalid">Database is invalid</string>
+    <string name="reschedule_reminders">Sync all reminders</string>
+    <string name="reminders_rescheduled">Synced reminders for %1$d medication(s)</string>
+    <string name="database_is_invalid">Backup file is invalid or corrupted</string>
     <string name="database_restored">Database restored</string>
+    <string name="database_restored_with_reminders">Database restored and reminders synced</string>
+    <string name="backup_empty_database">No medications to back up yet</string>
     <string name="took_it">Took it</string>
-    <string name="app_name_short">DITMM?</string>
     <string name="remind_in_15">Remind in 15 minutes</string>
     <string name="dose_record_delete_warning">The dose record will be permanently deleted.</string>
     <string name="record_delete_hint">(Long click a record to delete it)</string>
+    <string name="record_detail_hint">(Tap a record to view details)</string>
+    <string name="record_hints_combined">Tap a record for details or editing · Long press to delete</string>
     <string name="time_since_dose_sample">Approximately 0 day(s), 0 hour(s), and 0 minute(s) since last taken dose</string>
     <string name="time_since_dose_template">Approximately %1$d day(s), %2$d hour(s), and %3$d minute(s) since last taken dose</string>
+    <string name="no_dose_taken_yet">No doses logged yet</string>
     <string name="require_photo_proof">Require photo proof</string>
     <string name="image_path" translatable="false">images</string>
     <string name="file_provider" translatable="false">dev.corruptedark.diditakemymeds.fileprovider</string>
     <string name="dose_and_proof_saved">Dose and proof saved</string>
-    <string name="failed_to_get_proof">Failed to get proof</string>
+    <string name="dose_recorded">Dose recorded</string>
+    <string name="dose_updated">Dose time updated</string>
+    <string name="failed_to_get_proof">Failed to capture proof photo</string>
+    <string name="photo_capture_cancelled">Photo capture cancelled; dose was not recorded</string>
+    <string name="camera_unavailable">No camera app available to capture proof photo</string>
     <string name="dose_time_key" translatable="false">dose_time</string>
-    <string name="no_image_available">No image available</string>
+    <string name="no_image_available">No proof image attached</string>
     <string name="temp_dir" translatable="false">tmp</string>
-    <string name="record_detail_hint">(Tap a record to view details)</string>
     <string name="time_taken_key" translatable="false">time_taken</string>
     <string name="take_med_key" translatable="false">take_med</string>
-    <string name="back_up_successful">Back up successful</string>
-    <string name="back_up_failed">Back up failed</string>
+    <string name="back_up_successful">Backup saved successfully</string>
+    <string name="back_up_failed">Backup failed</string>
     <string name="dose_details">Dose Details</string>
     <string name="medication_active">Medication active</string>
     <string name="inactive">Inactive</string>
@@ -131,23 +155,159 @@
     <string name="sample_pharmacy_label">Pharmacy: Undefined</string>
     <string name="dose_unit">Dose Unit</string>
     <string name="dose_amount">Dose Amount</string>
-    <string name="dose_amount_label_format">%1$s%2$s per dose</string>
-    <string name="sample_dose_amount_label">5mg per dose</string>
+    <string name="dose_amount_label_format">%1$s %2$s per dose</string>
+    <string name="sample_dose_amount_label">5 mg per dose</string>
     <string name="remaining_doses">Remaining Doses</string>
     <string name="sample_remaining_doses_label">10 remaining doses</string>
     <string name="remaining_doses_label_format">%1$d remaining doses</string>
-    <string name="no_remaining_doses_message">There are no doses remaining\nIf this is wrong, update the remaining doses by editing the medication</string>
+    <string name="no_remaining_doses_message">There are no doses remaining.\nIf this is wrong, update the remaining doses by editing the medication.</string>
     <string name="take_with_food">Take with food</string>
-    <string name="translation_credits">Brazilian Portuguese translations by mezysinc on GitHub, lnux-usr on GitHub, and Card151915 on Weblate\n\nGerman translations by jpameli on GitHub\n\nFrench translations by Edanas on Weblate\n\nHebrew translations by Yaron on Weblate\n\nChinese Simplified translations by luxu on Weblate\n\nSpanish translations by sguinetti on Weblate, caos30 on Weblate, and nzgha on Weblate\n\nCatalan translations by caos30 on Weblate\n\nBug fix by johannes87 on GitHub\n\n</string>
+    <string name="translation_credits">Upstream contributor credits:\nBrazilian Portuguese: mezysinc, lnux-usr, Card151915\nGerman: jpameli\nFrench: Edanas\nHebrew: Yaron\nChinese Simplified: luxu\nSpanish: sguinetti, caos30, nzgha\nCatalan: caos30\nBug fixes: johannes87</string>
     <string name="app_widget_description">A widget that displays a single medication, the time since the last taken dose, and a button to submit a taken dose</string>
     <string name="choose_a_medication">Choose A Medication</string>
-    <string name="dose_update_warning">You will update the taken time of this dose and delete the associated proof image if it exists.</string>
+    <string name="widget_med_missing">Medication removed</string>
+    <string name="widget_med_inactive">Inactive</string>
+    <string name="dose_update_warning">You will update the taken time of this dose, recalculate its closest scheduled dose, and delete the associated proof image if one exists.</string>
     <string name="birth_control_schedule">Birth control schedule</string>
     <string name="_21_7">21 + 7</string>
     <string name="_63_7">63 + 7</string>
     <string name="was_this_dose_really_taken">Was this dose really taken?</string>
-    <string name="remaining_doses_correction_message">If not, the number of remaining doses will be corrected</string>
-    <string name="yes">yes</string>
-    <string name="no">no</string>
-
+    <string name="remaining_doses_correction_message">If not, the number of remaining doses will be restored by 1.</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="permission_banner_notifications">Notification permission is off. Enable it to receive medication reminders.</string>
+    <string name="permission_banner_exact_alarm">Exact alarm permission is restricted. Allow it for on-time reminders.</string>
+    <string name="permission_enable_action">Enable</string>
+    <string name="clear_dose_history">Clear dose history</string>
+    <string name="clear_history_older_30">Older than 30 days</string>
+    <string name="clear_history_older_90">Older than 90 days</string>
+    <string name="clear_history_all">Clear all records</string>
+    <string name="clear_history_confirm_message">Matching dose records and their proof photos will be permanently deleted. Remaining doses will not be modified.</string>
+    <string name="clear_history_done">Cleared %1$d dose record(s)</string>
+    <string name="clear_history_none">No matching dose records to clear</string>
+    <string name="decrement_value">Decrease</string>
+    <string name="increment_value">Increase</string>
+    <string name="edit_taken_time_cd">Edit taken time</string>
+    <string name="confirm_taken_time_cd">Confirm taken time</string>
+    <string name="cancel_taken_time_cd">Cancel editing</string>
+    <string name="delete_schedule_cd">Remove schedule</string>
+    <string name="tab_today">Today</string>
+    <string name="tab_all_meds">All Meds</string>
+    <string name="today_progress_format">Today\'s progress: %1$d / %2$d taken</string>
+    <string name="today_all_done">All scheduled doses taken today!</string>
+    <string name="today_empty_hint">No scheduled doses due today</string>
+    <string name="quick_take">Take</string>
+    <string name="quick_taken_badge">Taken</string>
+    <string name="undo">Undo</string>
+    <string name="dose_undone">Dose record undone</string>
+    <string name="low_supply_threshold_hint">Low supply alert threshold (optional)</string>
+    <string name="low_supply_badge_format">Low supply: %1$d left</string>
+    <string name="low_supply_notif_suffix"> · Low supply (%1$d left)</string>
+    <string name="refill_doses">Refill</string>
+    <string name="refill_dialog_title">Refill Medication</string>
+    <string name="refill_custom_hint">Quantity to add</string>
+    <string name="refill_added_toast">Added %1$d dose(s) · Remaining: %2$d</string>
+    <string name="log_past_dose">Log past dose</string>
+    <string name="dose_note_hint">Note (optional, e.g. fever 38.5°C, half pill)</string>
+    <string name="dose_note_label">Note</string>
+    <string name="no_note_placeholder">No note added</string>
+    <string name="save_note">Save note</string>
+    <string name="note_saved">Note saved</string>
+    <string name="deduct_remaining_checkbox">Deduct 1 from remaining doses</string>
+    <string name="past_dose_logged">Past dose logged</string>
+    <string name="schedule_mode_interval">Fixed interval</string>
+    <string name="schedule_mode_weekdays">Specific weekdays</string>
+    <string name="schedule_mode_birth_control">Birth control cycle</string>
+    <string name="select_weekdays_hint">Select at least one day of the week</string>
+    <string name="weekday_schedule_format">%1$s · %2$s</string>
+    <string name="weekday_mon">Mon</string>
+    <string name="weekday_tue">Tue</string>
+    <string name="weekday_wed">Wed</string>
+    <string name="weekday_thu">Thu</string>
+    <string name="weekday_fri">Fri</string>
+    <string name="weekday_sat">Sat</string>
+    <string name="weekday_sun">Sun</string>
+    <string name="interval_from_last_switch">Schedule by interval after last dose</string>
+    <string name="interval_hours_hint">Hours between doses (e.g. 4, 6, 8)</string>
+    <string name="interval_minutes_hint">Extra minutes</string>
+    <string name="interval_preset_4h">4h</string>
+    <string name="interval_preset_6h">6h</string>
+    <string name="interval_preset_8h">8h</string>
+    <string name="interval_preset_12h">12h</string>
+    <string name="interval_ready_now">Ready to take now</string>
+    <string name="interval_cooldown_format">Next safe dose in %1$dh %2$dm</string>
+    <string name="interval_cooldown_warning_title">Interval not elapsed yet</string>
+    <string name="interval_cooldown_warning_message">Your configured safe interval has %1$dh %2$dm remaining. Are you sure you want to log a dose now?</string>
+    <string name="interval_must_be_positive">Enter a valid interval greater than 0 minutes</string>
+    <string name="interval_summary_format">Every %1$dh %2$dm after last dose</string>
+    <string name="reminder_options_title">Reminder enhancements</string>
+    <string name="snooze_duration_label">Snooze duration</string>
+    <string name="snooze_minutes_format">%1$d min</string>
+    <string name="remind_in_minutes_format">Remind in %1$d min</string>
+    <string name="sticky_notification_switch">Sticky notification (cannot swipe away)</string>
+    <string name="repeat_remind_switch">Auto-repeat if missed</string>
+    <string name="repeat_interval_label">Repeat every (min)</string>
+    <string name="repeat_max_count_label">Max repeats</string>
+    <string name="repeat_notif_suffix"> (Reminder #%1$d)</string>
+    <string name="stats_and_calendar">Calendar &amp; Stats</string>
+    <string name="adherence_7d_label">7-Day Adherence</string>
+    <string name="adherence_30d_label">30-Day Adherence</string>
+    <string name="total_doses_30d_label">30-Day Doses</string>
+    <string name="adherence_no_schedule">—</string>
+    <string name="export_csv">Export CSV</string>
+    <string name="export_pdf">Export PDF Report</string>
+    <string name="export_success">Report exported successfully</string>
+    <string name="export_failed">Failed to export report</string>
+    <string name="day_doses_header_format">Doses on %1$s (%2$d)</string>
+    <string name="day_doses_empty">No doses logged on this day</string>
+    <string name="calendar_legend">Green: All taken · Amber: Partial · Red: Missed</string>
+    <string name="prev_month_cd">Previous month</string>
+    <string name="next_month_cd">Next month</string>
+    <string name="report_title">Medication Adherence Report</string>
+    <string name="report_generated_at">Generated: %1$s</string>
+    <string name="report_med_summary_header">Medication Summary</string>
+    <string name="report_log_header">Dose History</string>
+    <string name="settings">Settings</string>
+    <string name="settings_section_display">Display &amp; Accessibility</string>
+    <string name="elder_mode_title">Elder Large-Text Mode</string>
+    <string name="elder_mode_summary">Enlarge text and check-in buttons; hide secondary fields</string>
+    <string name="settings_section_privacy">Privacy &amp; Security</string>
+    <string name="privacy_hide_med_name_title">Hide medication name in notifications</string>
+    <string name="privacy_hide_med_name_summary">Show generic reminder text instead of medication names on lock screen</string>
+    <string name="app_lock_title">App Lock (Biometric / PIN)</string>
+    <string name="app_lock_summary">Require device unlock when opening the app</string>
+    <string name="app_lock_prompt_title">Unlock Did I Take My Meds?</string>
+    <string name="app_lock_prompt_subtitle">Authenticate to view your medication records</string>
+    <string name="app_lock_unavailable">No screen lock or biometrics configured on this device</string>
+    <string name="app_lock_retry">Unlock</string>
+    <string name="settings_section_backup">Auto Local Backup</string>
+    <string name="auto_backup_title">Auto-backup after taking a dose</string>
+    <string name="auto_backup_summary_unset">Select a local folder first</string>
+    <string name="auto_backup_folder_button">Choose Backup Folder</string>
+    <string name="auto_backup_now_button">Run Auto-Backup Now</string>
+    <string name="auto_backup_last_format">Last auto-backup: %1$s</string>
+    <string name="auto_backup_never">Not backed up yet</string>
+    <string name="auto_backup_folder_selected">Backup folder saved</string>
+    <string name="settings_section_profiles">Family Member Profiles</string>
+    <string name="profile_all">All</string>
+    <string name="profile_self">Self</string>
+    <string name="profile_field_hint">Member Profile (optional, default Self)</string>
+    <string name="add_profile_button">Add Member</string>
+    <string name="add_profile_hint">e.g. Mom, Dad, Child</string>
+    <string name="delete_profile_confirm">Remove member tag \"%1$s\"? Medications under it will move to Self.</string>
+    <string name="today_widget_description">Shows today\'s scheduled medications with one-tap check-in</string>
+    <string name="today_widget_title">Today\'s Meds</string>
+    <string name="today_widget_empty">All clear for today</string>
+    <string name="today_widget_label">Today\'s Medication Checklist</string>
+    <string name="check_haoke_updates">Check for Haoke updates</string>
+    <string name="checking_haoke_updates">Checking for updates…</string>
+    <string name="update_available_title">New Haoke Version Available</string>
+    <string name="update_dialog_version_line">Version %1$s is available.</string>
+    <string name="update_open_download_page">Open Download Page</string>
+    <string name="update_later">Later</string>
+    <string name="update_ignore_version">Ignore This Version</string>
+    <string name="update_up_to_date">You are on the latest version</string>
+    <string name="update_check_failed">Could not check for updates right now</string>
+    <string name="view_modified_source_github">Modified Source Code (GPL-3.0)</string>
+    <string name="haoke_source_github_url" translatable="false">https://github.com/zh1414319052-lgtm/did-i-take-my-meds-haoke</string>
 </resources>

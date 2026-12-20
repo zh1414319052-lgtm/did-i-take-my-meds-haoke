@@ -19,20 +19,30 @@
 
 package dev.corruptedark.diditakemymeds
 
-import kotlin.math.sign
-
-data class DoseRecord(val doseTime: Long, val closestDose: Long = NONE): Comparable<DoseRecord> {
+data class DoseRecord(
+    val doseTime: Long,
+    val closestDose: Long = NONE,
+    val note: String? = null
+) : Comparable<DoseRecord> {
 
     companion object {
         const val NONE = -1L
         const val INVALID_TIME = -2L
     }
 
+    fun displayNote(): String = note?.trim().orEmpty()
+
+    private fun effectiveTimestamp(): Long {
+        return if (isAsNeeded()) doseTime else closestDose
+    }
+
     override fun compareTo(other: DoseRecord): Int {
-        return if (closestDose == other.closestDose)
-            (other.doseTime - doseTime).sign
-        else
-            (other.closestDose - closestDose).sign
+        val primaryCmp = other.effectiveTimestamp().compareTo(this.effectiveTimestamp())
+        return if (primaryCmp != 0) {
+            primaryCmp
+        } else {
+            other.doseTime.compareTo(this.doseTime)
+        }
     }
 
     fun isAsNeeded(): Boolean {

@@ -16,15 +16,24 @@
     You should have received a copy of the GNU General Public License
     along with this program.  If not, see https://www.gnu.org/licenses.-->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">>
+    xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
-        android:id="@+id/delete"
-        android:icon="@drawable/delete"
-        android:title="@string/delete"
+        android:id="@+id/stats_calendar"
+        android:icon="@drawable/ic_calendar"
+        android:title="@string/stats_and_calendar"
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/edit"
         android:icon="@drawable/edit"
         android:title="@string/edit"
         app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/delete"
+        android:icon="@drawable/delete"
+        android:title="@string/delete"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/clear_history"
+        android:title="@string/clear_dose_history"
+        app:showAsAction="never" />
 </menu>

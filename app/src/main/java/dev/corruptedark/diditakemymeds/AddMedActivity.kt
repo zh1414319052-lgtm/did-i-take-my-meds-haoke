@@ -19,59 +19,74 @@
 
 package dev.corruptedark.diditakemymeds
 
-import android.annotation.SuppressLint
-import android.app.AlarmManager
-import android.app.PendingIntent
-import android.content.ComponentName
-import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.drawable.ColorDrawable
-import androidx.appcompat.app.AppCompatActivity
 import android.os.Bundle
-import androidx.core.content.res.ResourcesCompat
 import android.text.format.DateFormat
-import android.view.*
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
+import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.Toast
 import androidx.appcompat.widget.LinearLayoutCompat
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.timepicker.TimeFormat
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.*
-import java.util.concurrent.Executors
-import kotlin.collections.ArrayList
+import kotlinx.coroutines.withContext
+import java.util.Calendar
 
-class AddMedActivity() : AppCompatActivity() {
-    private val ONE_WEEK = 7
-    private val THREE_WEEKS = 21
-    private val NINE_WEEKS = 63
+class AddMedActivity : BaseLocalizedActivity() {
+
+    companion object {
+        private const val ONE_WEEK = 7
+        private const val THREE_WEEKS = 21
+        private const val NINE_WEEKS = 63
+    }
 
     private lateinit var toolbar: MaterialToolbar
+    private lateinit var formScroll: ScrollView
     private lateinit var nameInput: TextInputEditText
-    private lateinit var rxNumberInput : TextInputEditText
+    private lateinit var profileInput: AutoCompleteTextView
+    private lateinit var rxNumberInput: TextInputEditText
     private lateinit var typeInput: AutoCompleteTextView
     private lateinit var takeWithFoodSwitch: SwitchMaterial
     private lateinit var doseAmountInput: TextInputEditText
     private lateinit var doseUnitInput: AutoCompleteTextView
     private lateinit var remainingDosesInput: TextInputEditText
+    private lateinit var lowSupplyThresholdInput: TextInputEditText
     private lateinit var asNeededSwitch: SwitchMaterial
+    private lateinit var intervalFromLastSwitch: SwitchMaterial
+    private lateinit var intervalFromLastPanel: MaterialCardView
+    private lateinit var intervalHoursInput: TextInputEditText
+    private lateinit var intervalMinutesInput: TextInputEditText
     private lateinit var requirePhotoProofSwitch: SwitchMaterial
     private lateinit var repeatScheduleButton: MaterialButton
     private lateinit var notificationSwitch: SwitchMaterial
+    private lateinit var reminderOptionsCard: MaterialCardView
+    private lateinit var snoozeChipGroup: ChipGroup
+    private lateinit var stickyNotificationSwitch: SwitchMaterial
+    private lateinit var repeatRemindSwitch: SwitchMaterial
+    private lateinit var repeatRemindInputs: LinearLayout
+    private lateinit var repeatIntervalInput: TextInputEditText
+    private lateinit var repeatMaxCountInput: TextInputEditText
     private lateinit var pharmacyInput: TextInputEditText
     private lateinit var detailInput: TextInputEditText
     private lateinit var scheduleButtonsLayout: LinearLayoutCompat
     private lateinit var scheduleButtonsRows: ArrayList<LinearLayoutCompat>
     private lateinit var extraDoseButton: MaterialButton
+
     private var isSystem24Hour: Boolean = false
-    private var clockFormat: Int = TimeFormat.CLOCK_12H
     private lateinit var schedulePicker: RepeatScheduleDialog
     private var schedulePickerCaller: View? = null
     private val repeatScheduleList: ArrayList<RepeatSchedule> = ArrayList()
@@ -87,242 +102,432 @@ class AddMedActivity() : AppCompatActivity() {
     private var weeksBetween = 0
     private var monthsBetween = 0
     private var yearsBetween = 0
+    private var daysOfWeekMask = 0
     private var notify = true
-    private var requirePhotoProof = true
+    private var requirePhotoProof = false
     private var takeWithFood = false
-    private val lifecycleDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
-    private var alarmManager: AlarmManager? = null
-    private lateinit var alarmIntent: PendingIntent
-    private val mainScope = MainScope()
-    private val context = this
+    private var snoozeMinutes = Medication.DEFAULT_SNOOZE_MINUTES
 
-    @SuppressLint("CutPasteId")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_add_or_edit_med)
-        alarmManager = this.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
         nameInput = findViewById(R.id.med_name)
+        profileInput = findViewById(R.id.profile_input)
         rxNumberInput = findViewById(R.id.rx_number_input)
         typeInput = findViewById(R.id.med_type_input)
         takeWithFoodSwitch = findViewById(R.id.take_with_food_switch)
         doseAmountInput = findViewById(R.id.dose_amount_input)
         doseUnitInput = findViewById(R.id.dose_unit_input)
         remainingDosesInput = findViewById(R.id.remaining_doses_input)
+        lowSupplyThresholdInput = findViewById(R.id.low_supply_threshold_input)
         asNeededSwitch = findViewById(R.id.as_needed_switch)
+        intervalFromLastSwitch = findViewById(R.id.interval_from_last_switch)
+        intervalFromLastPanel = findViewById(R.id.interval_from_last_panel)
+        intervalHoursInput = findViewById(R.id.interval_hours_input)
+        intervalMinutesInput = findViewById(R.id.interval_minutes_input)
         requirePhotoProofSwitch = findViewById(R.id.require_photo_proof_switch)
         repeatScheduleButton = findViewById(R.id.repeat_schedule_button)
         notificationSwitch = findViewById(R.id.notification_switch)
+        reminderOptionsCard = findViewById(R.id.reminder_options_card)
+        snoozeChipGroup = findViewById(R.id.snooze_chip_group)
+        stickyNotificationSwitch = findViewById(R.id.sticky_notification_switch)
+        repeatRemindSwitch = findViewById(R.id.repeat_remind_switch)
+        repeatRemindInputs = findViewById(R.id.repeat_remind_inputs)
+        repeatIntervalInput = findViewById(R.id.repeat_interval_input)
+        repeatMaxCountInput = findViewById(R.id.repeat_max_count_input)
         pharmacyInput = findViewById(R.id.pharmacy_input)
         detailInput = findViewById(R.id.med_detail)
         toolbar = findViewById(R.id.toolbar)
-
+        formScroll = findViewById(R.id.form_scroll)
         scheduleButtonsLayout = findViewById(R.id.schedule_buttons_layout)
         scheduleButtonsRows = ArrayList()
         extraDoseButton = findViewById(R.id.extra_dose_button)
         extraDoseButton.visibility = View.GONE
 
         setSupportActionBar(toolbar)
-        toolbar.background = ColorDrawable(ResourcesCompat.getColor(resources, R.color.purple_700, null))
+        supportActionBar?.title = getString(R.string.new_medication)
+        applyEdgeToEdgeInsets(toolbar, formScroll)
 
-        lifecycleScope.launch(lifecycleDispatcher) {
-            val medTypeListAdapter = MedTypeListAdapter(context, medicationTypeDao(context).getAllRaw())
-            val doseUnitListAdapter = DoseUnitListAdapter(context, doseUnitDao(context).getAllRaw())
+        setupProfileDropdown()
+        setupIntervalPresets()
+        setupReminderOptions()
 
-            mainScope.launch {
-                typeInput.setAdapter(medTypeListAdapter)
-                typeInput.setOnItemClickListener { parent, view, position, id ->
-                    typeInput.setText((typeInput.adapter.getItem(position) as MedicationType).name)
-                }
+        lifecycleScope.launch {
+            val (types, units) = withContext(Dispatchers.IO) {
+                Pair(
+                    medicationTypeDao(applicationContext).getAllRaw(),
+                    doseUnitDao(applicationContext).getAllRaw()
+                )
+            }
+            val medTypeListAdapter = MedTypeListAdapter(this@AddMedActivity, types)
+            val doseUnitListAdapter = DoseUnitListAdapter(this@AddMedActivity, units)
 
-                doseUnitInput.setAdapter(doseUnitListAdapter)
-                doseUnitInput.setOnItemClickListener { parent, view, position, id ->
-                    doseUnitInput.setText((doseUnitInput.adapter.getItem(position) as DoseUnit).unit)
-                }
+            typeInput.setAdapter(medTypeListAdapter)
+            typeInput.setOnItemClickListener { _, _, position, _ ->
+                val selected = medTypeListAdapter.getItem(position)
+                typeInput.setText(if (selected.id == Medication.DEFAULT_ID) "" else selected.name, false)
+            }
+
+            doseUnitInput.setAdapter(doseUnitListAdapter)
+            doseUnitInput.setOnItemClickListener { _, _, position, _ ->
+                val selected = doseUnitListAdapter.getItem(position)
+                doseUnitInput.setText(if (selected.id == Medication.DEFAULT_ID) "" else selected.unit, false)
             }
         }
 
-        asNeededSwitch.setOnCheckedChangeListener { switchView, isChecked ->
+        asNeededSwitch.setOnCheckedChangeListener { _, isChecked ->
             if (isChecked) {
+                if (intervalFromLastSwitch.isChecked) intervalFromLastSwitch.isChecked = false
+                clearClockSchedules()
                 notificationSwitch.isChecked = false
                 notify = false
                 notificationSwitch.visibility = View.GONE
-
-                scheduleButtonsLayout.removeAllViews()
-                scheduleButtonsRows.clear()
-                repeatScheduleList.clear()
-
-                extraDoseButton.visibility = View.GONE
-
-                repeatScheduleButton.text = getText(R.string.schedule_dose)
+                reminderOptionsCard.visibility = View.GONE
                 repeatScheduleButton.visibility = View.GONE
-
-                hour = -1
-                minute = -1
-                startDay = -1
-                startMonth = -1
-                startYear = -1
-                daysBetween = 1
-                weeksBetween = 0
-                monthsBetween = 0
-                yearsBetween = 0
-            }
-            else {
+            } else if (!intervalFromLastSwitch.isChecked) {
                 notificationSwitch.visibility = View.VISIBLE
+                reminderOptionsCard.visibility = if (notify) View.VISIBLE else View.GONE
                 repeatScheduleButton.visibility = View.VISIBLE
+            }
+        }
+
+        intervalFromLastSwitch.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked) {
+                if (asNeededSwitch.isChecked) asNeededSwitch.isChecked = false
+                clearClockSchedules()
+                repeatScheduleButton.visibility = View.GONE
+                intervalFromLastPanel.visibility = View.VISIBLE
+                notificationSwitch.visibility = View.VISIBLE
+                reminderOptionsCard.visibility = if (notify) View.VISIBLE else View.GONE
+            } else {
+                intervalFromLastPanel.visibility = View.GONE
+                if (!asNeededSwitch.isChecked) {
+                    repeatScheduleButton.visibility = View.VISIBLE
+                    notificationSwitch.visibility = View.VISIBLE
+                    reminderOptionsCard.visibility = if (notify) View.VISIBLE else View.GONE
+                }
             }
         }
 
         if (packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
             requirePhotoProofSwitch.visibility = View.VISIBLE
-        }
-        else {
+        } else {
             requirePhotoProofSwitch.visibility = View.GONE
             requirePhotoProof = false
         }
 
         requirePhotoProofSwitch.isChecked = requirePhotoProof
-        requirePhotoProofSwitch.setOnCheckedChangeListener { buttonView, isChecked ->
-            requirePhotoProof = isChecked
-        }
+        requirePhotoProofSwitch.setOnCheckedChangeListener { _, isChecked -> requirePhotoProof = isChecked }
 
-        repeatScheduleButton.setOnClickListener {   view ->
-            openSchedulePicker(view)
-        }
-
-        notificationSwitch.setOnCheckedChangeListener { switchView, isChecked ->
+        repeatScheduleButton.setOnClickListener { view -> openSchedulePicker(view) }
+        notificationSwitch.setOnCheckedChangeListener { _, isChecked ->
             notify = isChecked
+            reminderOptionsCard.visibility = if (isChecked && !asNeededSwitch.isChecked) View.VISIBLE else View.GONE
         }
 
         extraDoseButton.setOnClickListener {
-            val view = LayoutInflater.from(this).inflate(R.layout.extra_dose_template, scheduleButtonsLayout, false)
-            repeatScheduleList.add(RepeatSchedule(-1, -1, -1, -1, -1))
-            scheduleButtonsRows.add(view as LinearLayoutCompat)
-            scheduleButtonsLayout.addView(view)
-
-            val selectButton: MaterialButton = view.findViewById(R.id.schedule_dose_button)
-            val deleteButton: ImageButton = view.findViewById(R.id.delete_dose_button)
-
-            selectButton.setOnClickListener {
-                openSchedulePicker(it)
-            }
-
-            deleteButton.setOnClickListener {
-                val callingIndex = scheduleButtonsRows.indexOf(view)
-                if (repeatScheduleList.count() > callingIndex)
-                    repeatScheduleList.removeAt(callingIndex)
-                scheduleButtonsRows.remove(view)
-                scheduleButtonsLayout.removeView(view)
-            }
-
+            addExtraScheduleRow(RepeatSchedule(-1, -1, -1, -1, -1), buttonText = null)
         }
 
         takeWithFoodSwitch.isChecked = takeWithFood
-
-        takeWithFoodSwitch.setOnCheckedChangeListener { buttonView, isChecked ->
-            takeWithFood = isChecked
-        }
+        takeWithFoodSwitch.setOnCheckedChangeListener { _, isChecked -> takeWithFood = isChecked }
 
         isSystem24Hour = DateFormat.is24HourFormat(this)
-        clockFormat = if (isSystem24Hour) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H
 
         schedulePicker = RepeatScheduleDialog.newInstance(this)
+        schedulePicker.addConfirmListener { handleScheduleConfirmed() }
+        schedulePicker.addDismissListener {
+            pickerIsOpen = false
+            schedulePickerCaller = null
+        }
+    }
 
-        schedulePicker.addConfirmListener {
-            if (schedulePicker.scheduleIsValid() && schedulePicker.birthControlSchedule != null) {
-                addBirthControlSchedule()
+    private fun setupProfileDropdown() {
+        val selfLabel = getString(R.string.profile_self)
+        val profiles = listOf(selfLabel) + AppPreferences.getCustomProfiles(this)
+        val adapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, profiles)
+        profileInput.setAdapter(adapter)
+
+        val currentFilter = AppPreferences.getSelectedProfile(this)
+        if (currentFilter != AppPreferences.PROFILE_ALL && currentFilter.isNotEmpty()) {
+            profileInput.setText(currentFilter, false)
+        }
+    }
+
+    private fun setupIntervalPresets() {
+        findViewById<Chip>(R.id.preset_4h).setOnClickListener {
+            intervalHoursInput.setText("4")
+            intervalMinutesInput.setText("0")
+        }
+        findViewById<Chip>(R.id.preset_6h).setOnClickListener {
+            intervalHoursInput.setText("6")
+            intervalMinutesInput.setText("0")
+        }
+        findViewById<Chip>(R.id.preset_8h).setOnClickListener {
+            intervalHoursInput.setText("8")
+            intervalMinutesInput.setText("0")
+        }
+        findViewById<Chip>(R.id.preset_12h).setOnClickListener {
+            intervalHoursInput.setText("12")
+            intervalMinutesInput.setText("0")
+        }
+    }
+
+    private fun setupReminderOptions() {
+        findViewById<Chip>(R.id.snooze_10).text = getString(R.string.snooze_minutes_format, 10)
+        findViewById<Chip>(R.id.snooze_15).text = getString(R.string.snooze_minutes_format, 15)
+        findViewById<Chip>(R.id.snooze_30).text = getString(R.string.snooze_minutes_format, 30)
+        findViewById<Chip>(R.id.snooze_60).text = getString(R.string.snooze_minutes_format, 60)
+
+        snoozeChipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
+            snoozeMinutes = when (checkedIds.firstOrNull()) {
+                R.id.snooze_10 -> 10
+                R.id.snooze_30 -> 30
+                R.id.snooze_60 -> 60
+                else -> 15
             }
-            else if (schedulePicker.scheduleIsValid()) {
-                val calendar = Calendar.getInstance()
-                if (schedulePickerCaller == repeatScheduleButton) {
+        }
+
+        repeatRemindSwitch.setOnCheckedChangeListener { _, isChecked ->
+            repeatRemindInputs.visibility = if (isChecked) View.VISIBLE else View.GONE
+        }
+    }
+
+    private fun clearClockSchedules() {
+        scheduleButtonsLayout.removeAllViews()
+        scheduleButtonsRows.clear()
+        repeatScheduleList.clear()
+        extraDoseButton.visibility = View.GONE
+        repeatScheduleButton.text = getText(R.string.schedule_dose)
+        hour = -1
+        minute = -1
+        startDay = -1
+        startMonth = -1
+        startYear = -1
+        daysBetween = 1
+        weeksBetween = 0
+        monthsBetween = 0
+        yearsBetween = 0
+        daysOfWeekMask = 0
+    }
+
+    private fun addExtraScheduleRow(schedule: RepeatSchedule, buttonText: String?) {
+        val row = LayoutInflater.from(this)
+            .inflate(R.layout.extra_dose_template, scheduleButtonsLayout, false) as LinearLayoutCompat
+        repeatScheduleList.add(schedule)
+        scheduleButtonsRows.add(row)
+        scheduleButtonsLayout.addView(row)
+
+        val selectButton: MaterialButton = row.findViewById(R.id.schedule_dose_button)
+        val deleteButton: ImageButton = row.findViewById(R.id.delete_dose_button)
+
+        if (buttonText != null) {
+            selectButton.text = buttonText
+        }
+
+        selectButton.setOnClickListener { openSchedulePicker(it) }
+        deleteButton.setOnClickListener {
+            val callingIndex = scheduleButtonsRows.indexOf(row)
+            if (callingIndex in repeatScheduleList.indices) {
+                repeatScheduleList.removeAt(callingIndex)
+            }
+            scheduleButtonsRows.remove(row)
+            scheduleButtonsLayout.removeView(row)
+        }
+    }
+
+    private fun handleScheduleConfirmed() {
+        if (schedulePicker.scheduleIsValid() && schedulePicker.birthControlSchedule != null) {
+            addBirthControlSchedule()
+        } else if (schedulePicker.scheduleIsValid()) {
+            val caller = schedulePickerCaller ?: return
+            if (caller == repeatScheduleButton) {
+                hour = schedulePicker.hour
+                minute = schedulePicker.minute
+                startDay = schedulePicker.startDay
+                startMonth = schedulePicker.startMonth
+                startYear = schedulePicker.startYear
+                daysBetween = schedulePicker.daysBetween
+                weeksBetween = schedulePicker.weeksBetween
+                monthsBetween = schedulePicker.monthsBetween
+                yearsBetween = schedulePicker.yearsBetween
+                daysOfWeekMask = schedulePicker.daysOfWeekMask
+            } else {
+                val callingIndex = scheduleButtonsRows.indexOf(caller.parent as? LinearLayoutCompat)
+                if (callingIndex in repeatScheduleList.indices) {
+                    repeatScheduleList[callingIndex].apply {
+                        hour = schedulePicker.hour
+                        minute = schedulePicker.minute
+                        startDay = schedulePicker.startDay
+                        startMonth = schedulePicker.startMonth
+                        startYear = schedulePicker.startYear
+                        daysBetween = schedulePicker.daysBetween
+                        weeksBetween = schedulePicker.weeksBetween
+                        monthsBetween = schedulePicker.monthsBetween
+                        yearsBetween = schedulePicker.yearsBetween
+                        daysOfWeekMask = schedulePicker.daysOfWeekMask
+                    }
+                }
+            }
+
+            (caller as? MaterialButton)?.text = formatScheduleSummary(
+                schedulePicker.hour,
+                schedulePicker.minute,
+                schedulePicker.startYear,
+                schedulePicker.startMonth,
+                schedulePicker.startDay,
+                schedulePicker.daysBetween,
+                schedulePicker.weeksBetween,
+                schedulePicker.monthsBetween,
+                schedulePicker.yearsBetween,
+                schedulePicker.daysOfWeekMask
+            )
+            extraDoseButton.visibility = View.VISIBLE
+            pickerIsOpen = false
+            schedulePicker.dismiss()
+        } else {
+            val msgRes = if (schedulePicker.isWeekdayModeSelected() && schedulePicker.daysOfWeekMask == 0) {
+                R.string.select_weekdays_hint
+            } else {
+                R.string.fill_out_schedule
+            }
+            Toast.makeText(this, getString(msgRes), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun formatScheduleSummary(
+        hour: Int,
+        minute: Int,
+        year: Int,
+        month: Int,
+        day: Int,
+        daysBetween: Int,
+        weeksBetween: Int,
+        monthsBetween: Int,
+        yearsBetween: Int,
+        daysOfWeekMask: Int
+    ): String {
+        val locale = AppLanguageHelper.resolveSystemTargetLocale()
+        val timeFormat = if (isSystem24Hour) getString(R.string.time_24) else getString(R.string.time_12)
+        val formattedTime = Medication.formatTimeOnly(hour, minute, timeFormat, locale)
+        if (daysOfWeekMask != 0) {
+            val isChinese = locale.language.equals("zh", ignoreCase = true)
+            val daysLabel = Medication.formatWeekdaysSummary(daysOfWeekMask, isChinese)
+            return getString(R.string.weekday_schedule_format, formattedTime, daysLabel)
+        }
+        val formattedDate = Medication.formatDateOnly(year, month, day, getString(R.string.date_format), locale)
+        return getString(
+            R.string.schedule_format,
+            formattedTime,
+            formattedDate,
+            daysBetween,
+            weeksBetween,
+            monthsBetween,
+            yearsBetween
+        )
+    }
+
+    private fun addBirthControlSchedule() {
+        val activeDays = when (schedulePicker.birthControlSchedule) {
+            R.id.radio_button_21_7 -> THREE_WEEKS
+            R.id.radio_button_63_7 -> NINE_WEEKS
+            else -> return
+        }
+        val cycleDays = activeDays + ONE_WEEK
+        val caller = schedulePickerCaller ?: return
+
+        if (caller == repeatScheduleButton) {
+            hour = schedulePicker.hour
+            minute = schedulePicker.minute
+            startDay = schedulePicker.startDay
+            startMonth = schedulePicker.startMonth
+            startYear = schedulePicker.startYear
+            daysBetween = cycleDays
+            weeksBetween = 0
+            monthsBetween = 0
+            yearsBetween = 0
+            daysOfWeekMask = 0
+        } else {
+            val callingIndex = scheduleButtonsRows.indexOf(caller.parent as? LinearLayoutCompat)
+            if (callingIndex in repeatScheduleList.indices) {
+                repeatScheduleList[callingIndex].apply {
                     hour = schedulePicker.hour
                     minute = schedulePicker.minute
                     startDay = schedulePicker.startDay
                     startMonth = schedulePicker.startMonth
                     startYear = schedulePicker.startYear
-                    daysBetween = schedulePicker.daysBetween
-                    weeksBetween = schedulePicker.weeksBetween
-                    monthsBetween = schedulePicker.monthsBetween
-                    yearsBetween = schedulePicker.yearsBetween
+                    daysBetween = cycleDays
+                    weeksBetween = 0
+                    monthsBetween = 0
+                    yearsBetween = 0
+                    daysOfWeekMask = 0
                 }
-                else {
-                    val callingIndex =
-                        scheduleButtonsRows.indexOf(schedulePickerCaller!!.parent as LinearLayoutCompat)
-
-                    if (repeatScheduleList.count() > callingIndex) {
-                        repeatScheduleList[callingIndex].hour = schedulePicker.hour
-                        repeatScheduleList[callingIndex].minute = schedulePicker.minute
-                        repeatScheduleList[callingIndex].startDay = schedulePicker.startDay
-                        repeatScheduleList[callingIndex].startMonth = schedulePicker.startMonth
-                        repeatScheduleList[callingIndex].startYear = schedulePicker.startYear
-                        repeatScheduleList[callingIndex].daysBetween = schedulePicker.daysBetween
-                        repeatScheduleList[callingIndex].weeksBetween = schedulePicker.weeksBetween
-                        repeatScheduleList[callingIndex].monthsBetween = schedulePicker.monthsBetween
-                        repeatScheduleList[callingIndex].yearsBetween = schedulePicker.yearsBetween
-                    }
-                    else {
-                        repeatScheduleList.add(
-                            RepeatSchedule(
-                                schedulePicker.hour,
-                                schedulePicker.minute,
-                                schedulePicker.startDay,
-                                schedulePicker.startMonth,
-                                schedulePicker.startYear,
-                                schedulePicker.daysBetween,
-                                schedulePicker.weeksBetween,
-                                schedulePicker.monthsBetween,
-                                schedulePicker.yearsBetween
-                            )
-                        )
-                    }
-
-                }
-                calendar.set(Calendar.HOUR_OF_DAY, schedulePicker.hour)
-                calendar.set(Calendar.MINUTE, schedulePicker.minute)
-                calendar.set(Calendar.DAY_OF_MONTH, schedulePicker.startDay)
-                calendar.set(Calendar.MONTH, schedulePicker.startMonth)
-                calendar.set(Calendar.YEAR, schedulePicker.startYear)
-                val formattedTime =
-                    if (isSystem24Hour) DateFormat.format(getString(R.string.time_24), calendar)
-                    else DateFormat.format(getString(R.string.time_12), calendar)
-                val formattedDate = DateFormat.format(getString(R.string.date_format), calendar)
-                (schedulePickerCaller as MaterialButton).text = getString(
-                    R.string.schedule_format,
-                    formattedTime,
-                    formattedDate,
-                    schedulePicker.daysBetween,
-                    schedulePicker.weeksBetween,
-                    schedulePicker.monthsBetween,
-                    schedulePicker.yearsBetween
-                )
-                extraDoseButton.visibility = View.VISIBLE
-                pickerIsOpen = false
-                schedulePicker.dismiss()
-            }
-            else {
-                Toast.makeText(this, getString(R.string.fill_out_schedule), Toast.LENGTH_SHORT).show()
             }
         }
-        schedulePicker.addDismissListener {
-            pickerIsOpen = false
-            schedulePickerCaller = null
+
+        (caller as? MaterialButton)?.text = formatScheduleSummary(
+            schedulePicker.hour,
+            schedulePicker.minute,
+            schedulePicker.startYear,
+            schedulePicker.startMonth,
+            schedulePicker.startDay,
+            cycleDays,
+            0,
+            0,
+            0,
+            0
+        )
+
+        val baseCalendar = Calendar.getInstance().apply {
+            clear()
+            set(schedulePicker.startYear, schedulePicker.startMonth, schedulePicker.startDay, schedulePicker.hour, schedulePicker.minute, 0)
+        }
+        for (i in 1 until activeDays) {
+            val dayCal = (baseCalendar.clone() as Calendar).apply { add(Calendar.DATE, i) }
+            val normalizedYear = dayCal.get(Calendar.YEAR)
+            val normalizedMonth = dayCal.get(Calendar.MONTH)
+            val normalizedDay = dayCal.get(Calendar.DAY_OF_MONTH)
+            val schedule = RepeatSchedule(
+                hour = schedulePicker.hour,
+                minute = schedulePicker.minute,
+                startDay = normalizedDay,
+                startMonth = normalizedMonth,
+                startYear = normalizedYear,
+                daysBetween = cycleDays
+            )
+            val text = formatScheduleSummary(
+                schedule.hour,
+                schedule.minute,
+                normalizedYear,
+                normalizedMonth,
+                normalizedDay,
+                cycleDays,
+                0,
+                0,
+                0,
+                0
+            )
+            addExtraScheduleRow(schedule, text)
         }
 
-        medicationDao(applicationContext).getAll()
-            .observe(this, {})
+        extraDoseButton.visibility = View.VISIBLE
+        pickerIsOpen = false
+        schedulePicker.dismiss()
     }
 
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        val inflater: MenuInflater = menuInflater
-        inflater.inflate(R.menu.add_med_menu, menu)
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.add_med_menu, menu)
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             R.id.save -> {
-                lifecycleScope.launch(lifecycleDispatcher) {
-                    if (saveMedication())
+                lifecycleScope.launch {
+                    if (saveMedication()) {
                         finish()
+                    }
                 }
                 true
             }
@@ -335,188 +540,78 @@ class AddMedActivity() : AppCompatActivity() {
         }
     }
 
-    private fun addBirthControlSchedule() {
-        val activeDays = when (schedulePicker.birthControlSchedule) {
-            R.id.radio_button_21_7 -> THREE_WEEKS
-            R.id.radio_button_63_7 -> NINE_WEEKS
-            else -> -7
+    private suspend fun saveMedication(): Boolean {
+        val nameText = nameInput.text?.toString()?.trim().orEmpty()
+        if (nameText.isEmpty()) {
+            Toast.makeText(this, getString(R.string.fill_fields), Toast.LENGTH_SHORT).show()
+            return false
         }
 
-        val calendar = Calendar.getInstance()
-        // if else sets schedule for clicked button, whatever it is
-        if (schedulePickerCaller == repeatScheduleButton) {
-            hour = schedulePicker.hour
-            minute = schedulePicker.minute
-            startDay = schedulePicker.startDay
-            startMonth = schedulePicker.startMonth
-            startYear = schedulePicker.startYear
-            daysBetween = activeDays + ONE_WEEK
-            weeksBetween = 0
-            monthsBetween = 0
-            yearsBetween = 0
-        }
-        else {
-            val callingIndex =
-                scheduleButtonsRows.indexOf(schedulePickerCaller!!.parent as LinearLayoutCompat)
-
-            if (repeatScheduleList.count() > callingIndex) {
-                repeatScheduleList[callingIndex].hour = schedulePicker.hour
-                repeatScheduleList[callingIndex].minute = schedulePicker.minute
-                repeatScheduleList[callingIndex].startDay = schedulePicker.startDay
-                repeatScheduleList[callingIndex].startMonth = schedulePicker.startMonth
-                repeatScheduleList[callingIndex].startYear = schedulePicker.startYear
-                repeatScheduleList[callingIndex].daysBetween = activeDays + ONE_WEEK
-                repeatScheduleList[callingIndex].weeksBetween = 0
-                repeatScheduleList[callingIndex].monthsBetween = 0
-                repeatScheduleList[callingIndex].yearsBetween = 0
+        val useIntervalFromLast = intervalFromLastSwitch.isChecked
+        var intervalTotalMinutes = 0
+        if (useIntervalFromLast) {
+            val h = intervalHoursInput.text?.toString()?.trim()?.toIntOrNull() ?: 0
+            val m = intervalMinutesInput.text?.toString()?.trim()?.toIntOrNull() ?: 0
+            intervalTotalMinutes = h * 60 + m
+            if (intervalTotalMinutes <= 0) {
+                Toast.makeText(this, getString(R.string.interval_must_be_positive), Toast.LENGTH_SHORT).show()
+                return false
             }
-            else {
-                repeatScheduleList.add(
-                    RepeatSchedule(
-                        schedulePicker.hour,
-                        schedulePicker.minute,
-                        schedulePicker.startDay,
-                        schedulePicker.startMonth,
-                        schedulePicker.startYear,
-                        activeDays + ONE_WEEK,
-                        0,
-                        0,
-                        0
-                    )
-                )
-            }
-
+        } else if (!allSchedulesAreValid() && !asNeededSwitch.isChecked) {
+            Toast.makeText(this, getString(R.string.fill_out_all_schedules), Toast.LENGTH_SHORT).show()
+            return false
         }
 
-        calendar.set(Calendar.HOUR_OF_DAY, schedulePicker.hour)
-        calendar.set(Calendar.MINUTE, schedulePicker.minute)
-        calendar.set(Calendar.DAY_OF_MONTH, schedulePicker.startDay)
-        calendar.set(Calendar.MONTH, schedulePicker.startMonth)
-        calendar.set(Calendar.YEAR, schedulePicker.startYear)
-        val formattedTime =
-            if (isSystem24Hour) DateFormat.format(getString(R.string.time_24), calendar)
-            else DateFormat.format(getString(R.string.time_12), calendar)
-        var formattedDate = DateFormat.format(getString(R.string.date_format), calendar)
-        (schedulePickerCaller as MaterialButton).text = getString(
-            R.string.schedule_format,
-            formattedTime,
-            formattedDate,
-            activeDays + ONE_WEEK,
-            0,
-            0,
-            0
-        )
-
-        // this loop needs to add the remaining schedules and set the text for the added buttons
-        for (i in 1 until activeDays) {
-            val startDay = schedulePicker.startDay + i
-
-            calendar.set(Calendar.HOUR_OF_DAY, schedulePicker.hour)
-            calendar.set(Calendar.MINUTE, schedulePicker.minute)
-            calendar.set(Calendar.DAY_OF_MONTH, startDay)
-            calendar.set(Calendar.MONTH, schedulePicker.startMonth)
-            calendar.set(Calendar.YEAR, schedulePicker.startYear)
-
-            formattedDate = DateFormat.format(getString(R.string.date_format), calendar)
-
-            val view = LayoutInflater.from(this).inflate(R.layout.extra_dose_template, scheduleButtonsLayout, false)
-            repeatScheduleList.add(RepeatSchedule(schedulePicker.hour, schedulePicker.minute, startDay, schedulePicker.startMonth, schedulePicker.startYear, daysBetween = activeDays + ONE_WEEK))
-            val selectButton = view.findViewById<MaterialButton>(R.id.schedule_dose_button);
-            val deleteButton: ImageButton = view.findViewById(R.id.delete_dose_button)
-
-            selectButton.text = getString(
-                R.string.schedule_format,
-                formattedTime,
-                formattedDate,
-                activeDays + ONE_WEEK,
-                0,
-                0,
-                0
-            )
-
-            selectButton.setOnClickListener {
-                openSchedulePicker(it)
-            }
-
-            deleteButton.setOnClickListener {
-                val callingIndex = scheduleButtonsRows.indexOf(view)
-                if (repeatScheduleList.count() > callingIndex)
-                    repeatScheduleList.removeAt(callingIndex)
-                scheduleButtonsRows.remove(view)
-                scheduleButtonsLayout.removeView(view)
-            }
-
-            scheduleButtonsRows.add(view as LinearLayoutCompat)
-            scheduleButtonsLayout.addView(view)
+        val rawProfile = profileInput.text?.toString()?.trim().orEmpty()
+        val selfLabel = getString(R.string.profile_self)
+        val normalizedProfile = if (rawProfile.equals(selfLabel, ignoreCase = true)) "" else rawProfile
+        if (normalizedProfile.isNotEmpty()) {
+            AppPreferences.addCustomProfile(this, normalizedProfile)
         }
 
-        extraDoseButton.visibility = View.VISIBLE
-        pickerIsOpen = false
-        schedulePicker.dismiss()
-    }
+        val typeText = typeInput.text?.toString()?.trim().orEmpty()
+        val unitText = doseUnitInput.text?.toString()?.trim().orEmpty()
+        val doseAmount = doseAmountInput.text?.toString()?.trim()?.toDoubleOrNull() ?: Medication.UNDEFINED_AMOUNT
+        val remainingDoses = remainingDosesInput.text?.toString()?.trim()?.toIntOrNull() ?: Medication.UNDEFINED_REMAINING
+        val lowSupplyThreshold = lowSupplyThresholdInput.text?.toString()?.trim()?.toIntOrNull()
+            ?: Medication.UNDEFINED_LOW_SUPPLY
+        val rxText = rxNumberInput.text?.toString()?.trim().orEmpty()
+        val pharmacyText = pharmacyInput.text?.toString()?.trim().orEmpty()
+        val descText = detailInput.text?.toString()?.trim().orEmpty()
+        val undefinedText = getString(R.string.undefined)
+        val schedulesCopy = ArrayList(repeatScheduleList)
 
-    private fun saveMedication(): Boolean {
-        return if (nameInput.text.isNullOrBlank()) {
-            mainScope.launch {
-                Toast.makeText(context, getString(R.string.fill_fields), Toast.LENGTH_SHORT).show()
-            }
-            false
-        }
-        else if (!allSchedulesAreValid() && !asNeededSwitch.isChecked) {
-            mainScope.launch {
-                Toast.makeText(context, getString(R.string.fill_out_all_schedules), Toast.LENGTH_SHORT).show()
-            }
-            false
-        }
-        else {
-            val medTypeExists = medicationTypeDao(context).typeExists(typeInput.text.toString())
+        val stickyNotif = notify && stickyNotificationSwitch.isChecked
+        val repeatInterval = if (notify && repeatRemindSwitch.isChecked) {
+            (repeatIntervalInput.text?.toString()?.trim()?.toIntOrNull() ?: 10).coerceIn(1, 240)
+        } else 0
+        val repeatMax = if (notify && repeatRemindSwitch.isChecked) {
+            (repeatMaxCountInput.text?.toString()?.trim()?.toIntOrNull() ?: 3).coerceIn(1, 20)
+        } else 0
 
-            val typeId = if (medTypeExists) {
-                medicationTypeDao(context).get(typeInput.text.toString()).id
-            }
-            else {
-                var medicationType = MedicationType(typeInput.text.toString())
-                medicationTypeDao(context).insertAll(medicationType)
-                medicationType = medicationTypeDao(context).getAllRaw().last()
-                medicationType.id
+        withContext(Dispatchers.IO) {
+            val typeDao = medicationTypeDao(applicationContext)
+            val typeId = if (typeText.isEmpty() || typeText == undefinedText) {
+                Medication.DEFAULT_ID
+            } else {
+                typeDao.get(typeText)?.id ?: typeDao.insertAll(MedicationType(typeText)).first()
             }
 
-            val doseAmountString = doseAmountInput.text.toString()
-            val doseAmount = if (doseAmountString.toDoubleOrNull() != null) {
-                doseAmountString.toDouble()
-            }
-            else {
-                Medication.UNDEFINED_AMOUNT
-            }
-
-            val remainingDosesString = remainingDosesInput.text.toString()
-            val remainingDoses = if (remainingDosesString.toIntOrNull() != null) {
-                remainingDosesString.toInt()
-            }
-            else {
-                Medication.UNDEFINED_REMAINING
+            val unitDao = doseUnitDao(applicationContext)
+            val doseUnitId = if (unitText.isEmpty() || unitText == undefinedText) {
+                Medication.DEFAULT_ID
+            } else {
+                unitDao.get(unitText)?.id ?: unitDao.insertAll(DoseUnit(unitText)).first()
             }
 
-            val doseUnitExists = doseUnitDao(context).unitExists(doseUnitInput.text.toString())
-            val doseUnitId = if (doseUnitExists) {
-                val doseUnit = doseUnitDao(context).get(doseUnitInput.text.toString())
-                doseUnit.id
-            }
-            else {
-                var doseUnit = DoseUnit(doseUnitInput.text.toString())
-                doseUnitDao(context).insertAll(doseUnit)
-                doseUnit = doseUnitDao(context).get(doseUnit.unit)
-                doseUnit.id
-            }
-
-            var medication = Medication(
-                nameInput.text.toString(),
-                hour,
-                minute,
-                detailInput.text.toString(),
-                startDay,
-                startMonth,
-                startYear,
+            val medication = Medication(
+                name = nameText,
+                hour = hour,
+                minute = minute,
+                description = descText,
+                startDay = startDay,
+                startMonth = startMonth,
+                startYear = startYear,
                 daysBetween = daysBetween,
                 weeksBetween = weeksBetween,
                 monthsBetween = monthsBetween,
@@ -524,92 +619,79 @@ class AddMedActivity() : AppCompatActivity() {
                 notify = notify,
                 requirePhotoProof = requirePhotoProof,
                 typeId = typeId,
-                rxNumber = rxNumberInput.text.toString(),
-                pharmacy = pharmacyInput.text.toString(),
+                rxNumber = rxText,
+                pharmacy = pharmacyText,
                 amountPerDose = doseAmount,
                 doseUnitId = doseUnitId,
                 remainingDoses = remainingDoses,
-                takeWithFood = takeWithFood
+                takeWithFood = takeWithFood,
+                daysOfWeekMask = daysOfWeekMask,
+                intervalFromLastDoseMinutes = intervalTotalMinutes,
+                lowSupplyThreshold = lowSupplyThreshold,
+                profileName = normalizedProfile,
+                stickyNotification = stickyNotif,
+                repeatRemindMinutes = repeatInterval,
+                repeatRemindMaxCount = repeatMax,
+                snoozeMinutes = snoozeMinutes
             )
-            medication.moreDosesPerDay = repeatScheduleList
-            medicationDao(this).insertAll(medication)
-            medication = medicationDao(this).getAllRaw().last()
+            medication.moreDosesPerDay = schedulesCopy
+            medication.updateStartsToFuture()
+            val insertedId = medicationDao(applicationContext).insertAll(medication).first()
+            medication.id = insertedId
 
-            alarmIntent = AlarmIntentManager.buildNotificationAlarm(this, medication)
-
-            if (notify) {
-                //Set alarm
-
-                AlarmIntentManager.setExact(alarmManager, alarmIntent, medication.calculateNextDose().timeInMillis)
-
-                val receiver = ComponentName(this, ActionReceiver::class.java)
-
-                this.packageManager.setComponentEnabledSetting(
-                    receiver,
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                    PackageManager.DONT_KILL_APP
-                )
-            }
-
-            mainScope.launch {
-                Toast.makeText(context, getString(R.string.med_saved), Toast.LENGTH_SHORT).show()
-            }
-            true
+            AlarmIntentManager.syncMedicationAlarm(applicationContext, medication)
+            WidgetRefreshHelper.notifyAllWidgets(applicationContext)
         }
+
+        Toast.makeText(this, getString(R.string.med_saved), Toast.LENGTH_SHORT).show()
+        return true
     }
 
     private fun openSchedulePicker(view: View) {
-        if (!pickerIsOpen) {
-            pickerIsOpen = true
-            schedulePickerCaller = view
+        if (pickerIsOpen) return
+        pickerIsOpen = true
+        schedulePickerCaller = view
 
-            if (view == repeatScheduleButton) {
-                schedulePicker.hour = hour
-                schedulePicker.minute = minute
-                schedulePicker.startDay = startDay
-                schedulePicker.startMonth = startMonth
-                schedulePicker.startYear = startYear
-                schedulePicker.daysBetween = daysBetween
-                schedulePicker.weeksBetween = weeksBetween
-                schedulePicker.monthsBetween = monthsBetween
-                schedulePicker.yearsBetween = yearsBetween
+        if (view == repeatScheduleButton) {
+            schedulePicker.hour = hour
+            schedulePicker.minute = minute
+            schedulePicker.startDay = startDay
+            schedulePicker.startMonth = startMonth
+            schedulePicker.startYear = startYear
+            schedulePicker.daysBetween = daysBetween
+            schedulePicker.weeksBetween = weeksBetween
+            schedulePicker.monthsBetween = monthsBetween
+            schedulePicker.yearsBetween = yearsBetween
+            schedulePicker.daysOfWeekMask = daysOfWeekMask
+        } else {
+            val callingIndex = scheduleButtonsRows.indexOf(view.parent as? LinearLayoutCompat)
+            if (callingIndex !in repeatScheduleList.indices) {
+                pickerIsOpen = false
+                return
             }
-            else {
-                val callingIndex = scheduleButtonsRows.indexOf(schedulePickerCaller!!.parent as LinearLayoutCompat)
-
-                schedulePicker.hour = repeatScheduleList[callingIndex].hour
-                schedulePicker.minute = repeatScheduleList[callingIndex].minute
-                schedulePicker.startDay = repeatScheduleList[callingIndex].startDay
-                schedulePicker.startMonth = repeatScheduleList[callingIndex].startMonth
-                schedulePicker.startYear = repeatScheduleList[callingIndex].startYear
-                schedulePicker.daysBetween = repeatScheduleList[callingIndex].daysBetween
-                schedulePicker.weeksBetween = repeatScheduleList[callingIndex].weeksBetween
-                schedulePicker.monthsBetween = repeatScheduleList[callingIndex].monthsBetween
-                schedulePicker.yearsBetween = repeatScheduleList[callingIndex].yearsBetween
-            }
-
-            schedulePicker.show(supportFragmentManager, getString(R.string.schedule_picker_tag))
+            val target = repeatScheduleList[callingIndex]
+            schedulePicker.hour = target.hour
+            schedulePicker.minute = target.minute
+            schedulePicker.startDay = target.startDay
+            schedulePicker.startMonth = target.startMonth
+            schedulePicker.startYear = target.startYear
+            schedulePicker.daysBetween = target.daysBetween
+            schedulePicker.weeksBetween = target.weeksBetween
+            schedulePicker.monthsBetween = target.monthsBetween
+            schedulePicker.yearsBetween = target.yearsBetween
+            schedulePicker.daysOfWeekMask = target.daysOfWeekMask
         }
-        //Toast.makeText(this, "onClick works", Toast.LENGTH_SHORT).show()
+
+        schedulePicker.show(supportFragmentManager, getString(R.string.schedule_picker_tag))
     }
 
     private fun allSchedulesAreValid(): Boolean {
-        var timesAreValid = true
-
         if (hour < 0 || minute < 0 || startDay < 0 || startMonth < 0 || startYear < 0) {
-            timesAreValid = false
+            return false
         }
-
-        var i = 0
-        var schedule: RepeatSchedule
-        while (timesAreValid && i < repeatScheduleList.size) {
-            schedule = repeatScheduleList[i]
-            if (schedule.hour < 0 || schedule.minute < 0 || schedule.startDay < 0 || schedule.startMonth < 0 || schedule.startYear < 0) {
-                timesAreValid = false
-            }
-            i++
+        return repeatScheduleList.all { schedule ->
+            schedule.hour >= 0 && schedule.minute >= 0 &&
+                schedule.startDay >= 0 && schedule.startMonth >= 0 && schedule.startYear >= 0
         }
-
-        return timesAreValid
     }
 }

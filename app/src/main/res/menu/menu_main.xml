@@ -19,29 +19,49 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <item
-        android:id="@+id/info"
-        android:icon="@drawable/info"
+        android:id="@+id/stats_calendar"
+        android:icon="@drawable/ic_calendar"
         android:orderInCategory="1"
-        android:title="@string/about"
-        app:showAsAction="ifRoom" />
+        android:title="@string/stats_and_calendar"
+        app:showAsAction="always" />
 
     <item
         android:id="@+id/sortType"
         android:icon="@drawable/ic_sort_by_time"
         android:orderInCategory="2"
         android:title="@string/sort"
-        app:showAsAction="always"/>
+        app:showAsAction="ifRoom" />
 
     <item
-        android:id="@+id/restore_database"
+        android:id="@+id/settings"
+        android:icon="@drawable/ic_settings"
         android:orderInCategory="3"
-        android:title="@string/restore_database"
-        app:showAsAction="never"/>
+        android:title="@string/settings"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/reschedule_reminders"
+        android:orderInCategory="4"
+        android:title="@string/reschedule_reminders"
+        app:showAsAction="never" />
 
     <item
         android:id="@+id/back_up_database"
-        android:orderInCategory="4"
+        android:orderInCategory="5"
         android:title="@string/back_up_database"
-        app:showAsAction="never"/>
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/restore_database"
+        android:orderInCategory="6"
+        android:title="@string/restore_database"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/info"
+        android:icon="@drawable/info"
+        android:orderInCategory="7"
+        android:title="@string/about"
+        app:showAsAction="never" />
 
 </menu>

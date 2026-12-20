@@ -20,13 +20,17 @@
 package dev.corruptedark.diditakemymeds
 
 import androidx.lifecycle.LiveData
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Update
 import dev.corruptedark.diditakemymeds.MedicationDB.Companion.MED_TABLE
 
 @Dao
 interface MedicationDao {
     @Insert
-    fun insertAll(vararg medications: Medication)
+    fun insertAll(vararg medications: Medication): List<Long>
 
     @Update
     fun updateMedications(vararg medications: Medication)
@@ -35,13 +39,16 @@ interface MedicationDao {
     fun delete(medication: Medication)
 
     @Query("SELECT * FROM $MED_TABLE WHERE id = :medId LIMIT 1")
-    fun get(medId: Long): Medication
+    fun get(medId: Long): Medication?
 
     @Query("SELECT * FROM $MED_TABLE")
     fun getAll(): LiveData<MutableList<Medication>>
 
     @Query("SELECT * FROM $MED_TABLE")
     fun getAllRaw(): MutableList<Medication>
+
+    @Query("SELECT COUNT(*) FROM $MED_TABLE")
+    fun count(): Int
 
     @Query("SELECT EXISTS(SELECT * FROM $MED_TABLE WHERE id = :medId)")
     fun medicationExists(medId: Long): Boolean

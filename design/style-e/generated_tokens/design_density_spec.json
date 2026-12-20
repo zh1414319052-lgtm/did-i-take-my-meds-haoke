@@ -1,0 +1,22 @@
+{
+  "schema": "haoke-android-density-spec-v1",
+  "project": "我吃药了吗？ Style E 瑞士清晰高对比",
+  "revision": 1,
+  "targetLogicalWidthDp": 360.0,
+  "targetLogicalHeightDp": 792.0,
+  "calibrationRule": "In attachBaseContext(): when shortSidePx >= 480, set densityDpi = Math.round(shortSidePx * 160f / 360.0f) and clamp fontScale in [0.95f, 1.15f].",
+  "backdropBlurNodes": [],
+  "shadowNodes": [
+    {
+      "board": "home",
+      "id": "fab_bg",
+      "shadow": {
+        "dx": 0.0,
+        "dy": 4.0,
+        "blur": 12.0,
+        "spread": 0.0,
+        "color": "#1D4ED844"
+      }
+    }
+  ]
+}

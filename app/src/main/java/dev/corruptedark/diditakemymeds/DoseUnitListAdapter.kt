@@ -27,60 +27,57 @@ import android.widget.BaseAdapter
 import android.widget.Filter
 import android.widget.Filterable
 import com.google.android.material.textview.MaterialTextView
-import java.util.*
+import java.util.Locale
 
-class DoseUnitListAdapter(private val context: Context, private val doseUnits: MutableList<DoseUnit>) : BaseAdapter(), Filterable {
-    var filteredUnits = doseUnits
+class DoseUnitListAdapter(
+    private val context: Context,
+    private val doseUnits: List<DoseUnit>
+) : BaseAdapter(), Filterable {
 
-    override fun getCount(): Int {
-        return filteredUnits.size
+    private var filteredUnits: List<DoseUnit> = doseUnits
+
+    fun displayUnitFor(doseUnit: DoseUnit): String {
+        return if (doseUnit.id == Medication.DEFAULT_ID) {
+            context.getString(R.string.undefined)
+        } else {
+            doseUnit.unit
+        }
     }
 
-    override fun getItem(position: Int): DoseUnit {
-        return filteredUnits[position]
-    }
+    override fun getCount(): Int = filteredUnits.size
 
-    override fun getItemId(position: Int): Long {
-        return filteredUnits[position].id
-    }
+    override fun getItem(position: Int): DoseUnit = filteredUnits[position]
+
+    override fun getItemId(position: Int): Long = filteredUnits[position].id
 
     override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
-        var view = convertView
-
-        if (view == null)
-            view = LayoutInflater.from(context).inflate(R.layout.dose_unit_list_item, parent, false)
-
-        val unitNameLabel = view?.findViewById<MaterialTextView>(R.id.unit_name_label)
-        unitNameLabel?.text = getItem(position).unit
-
-        return view!!
+        val view = convertView
+            ?: LayoutInflater.from(context).inflate(R.layout.dose_unit_list_item, parent, false)
+        val unitNameLabel = view.findViewById<MaterialTextView>(R.id.unit_name_label)
+        unitNameLabel.text = displayUnitFor(getItem(position))
+        return view
     }
 
     override fun getFilter(): Filter {
         return object : Filter() {
             override fun performFiltering(constraint: CharSequence?): FilterResults {
-                val query = constraint?.toString()?.toLowerCase(Locale.getDefault())
-
+                val query = constraint?.toString()?.trim()?.lowercase(Locale.ROOT).orEmpty()
                 val results = FilterResults()
-                results.values = if (query == null || query.isEmpty()) {
+                results.values = if (query.isEmpty()) {
                     doseUnits
-                }
-                else {
+                } else {
                     doseUnits.filter { doseUnit ->
-                        query in doseUnit.unit.toLowerCase(Locale.getDefault())
+                        query in displayUnitFor(doseUnit).lowercase(Locale.ROOT)
                     }
                 }
-
                 return results
             }
 
             override fun publishResults(constraint: CharSequence?, results: FilterResults?) {
                 @Suppress("UNCHECKED_CAST")
-                filteredUnits = results?.values as MutableList<DoseUnit>
+                filteredUnits = (results?.values as? List<DoseUnit>) ?: doseUnits
                 notifyDataSetChanged()
             }
         }
     }
-
-
 }

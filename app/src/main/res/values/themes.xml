@@ -1,68 +1,162 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!--Did I Take My Meds? is a FOSS app to keep track of medications
-    Did I Take My Meds? is designed to help prevent a user from skipping doses and/or overdosing
+<?xml version="1.0" encoding="utf-8"?>
+<!--Did I Take My Meds? is a FOSS app to keep track of medications
     Copyright (C) 2021  Noah Stanford <noahstandingford@gmail.com>
-
-    Did I Take My Meds? is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    Did I Take My Meds? is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see https://www.gnu.org/licenses.-->
-    <!-- Base application theme. -->
-    <style name="Theme.DidITakeMyMeds" parent="Theme.MaterialComponents.NoActionBar">
-        <!-- Primary brand color. -->
+    GPL-3.0-or-later -->
+<resources>
+    <style name="Theme.DidITakeMyMeds" parent="Theme.MaterialComponents.DayNight.NoActionBar">
         <item name="colorPrimary">@color/purple_700</item>
-        <item name="colorPrimaryDark">@color/notification_bar</item>
-        <item name="colorAccent">@color/purple_200</item>
-        <item name="clockNumberTextColor">@color/purple_200</item>
+        <item name="colorPrimaryVariant">@color/notification_bar</item>
+        <item name="colorOnPrimary">@color/text_on_primary</item>
+        <item name="colorSecondary">@color/purple_500</item>
+        <item name="colorOnSecondary">@color/text_on_primary</item>
+        <item name="colorSurface">@color/item_background</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorControlNormal">@color/toolbar_icon_tint</item>
+        <item name="android:colorBackground">@color/background</item>
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+
+        <!-- Full popup & dialog theming aligned to Style E (single-layer 12dp card, zero M3 purple tint) -->
+        <item name="actionBarPopupTheme">@style/ThemeOverlay.DidITakeMyMeds.Popup</item>
+        <item name="popupMenuStyle">@style/Widget.DidITakeMyMeds.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.DidITakeMyMeds.PopupMenu</item>
         <item name="dialogTheme">@style/Theme.Dialog</item>
         <item name="alertDialogTheme">@style/Theme.Dialog</item>
         <item name="materialAlertDialogTheme">@style/Theme.Dialog</item>
         <item name="materialTimePickerTheme">@style/Theme.TimePicker</item>
         <item name="materialCalendarTheme">@style/Theme.Calendar</item>
-        <!-- Customize your theme here. -->
+        <item name="snackbarStyle">@style/Widget.DidITakeMyMeds.Snackbar</item>
+        <item name="snackbarTextViewStyle">@style/Widget.DidITakeMyMeds.SnackbarText</item>
+        <item name="snackbarButtonStyle">@style/Widget.DidITakeMyMeds.SnackbarButton</item>
+        <item name="switchStyle">@style/Widget.DidITakeMyMeds.Switch</item>
     </style>
 
-    <style name="TextLabel" parent="TextAppearance.Design.Hint">
-        <item name="android:textSize">16sp</item>
+    <style name="Widget.DidITakeMyMeds.Toolbar" parent="Widget.MaterialComponents.Toolbar">
+        <item name="android:background">@color/toolbar_background</item>
+        <item name="titleTextColor">@color/toolbar_title_color</item>
+        <item name="navigationIconTint">@color/toolbar_icon_tint</item>
+        <item name="popupTheme">@style/ThemeOverlay.DidITakeMyMeds.Popup</item>
+        <item name="contentInsetStartWithNavigation">0dp</item>
     </style>
 
-    <style name="Theme.Dialog" parent="ThemeOverlay.MaterialComponents.Dialog">
-        <item name="colorPrimary">@color/purple_200</item>
-        <item name="colorAccent">@color/purple_200</item>
+    <style name="ThemeOverlay.DidITakeMyMeds.Toolbar" parent="ThemeOverlay.MaterialComponents.ActionBar">
+        <item name="colorControlNormal">@color/toolbar_icon_tint</item>
+        <item name="android:textColorPrimary">@color/toolbar_title_color</item>
+    </style>
+
+    <style name="ThemeOverlay.DidITakeMyMeds.Popup" parent="ThemeOverlay.MaterialComponents.Light">
+        <item name="colorSurface">@color/popup_surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="popupMenuStyle">@style/Widget.DidITakeMyMeds.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.DidITakeMyMeds.PopupMenu</item>
+    </style>
+
+    <style name="Widget.DidITakeMyMeds.PopupMenu" parent="Widget.MaterialComponents.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/bg_popup_swiss</item>
+    </style>
+
+    <style name="ShapeAppearance.DidITakeMyMeds.Dialog" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
+
+    <style name="ShapeAppearance.DidITakeMyMeds.Fab" parent="ShapeAppearance.MaterialComponents.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+
+    <style name="Widget.DidITakeMyMeds.AlertDialog" parent="MaterialAlertDialog.MaterialComponents">
+        <item name="shapeAppearance">@style/ShapeAppearance.DidITakeMyMeds.Dialog</item>
+        <item name="backgroundInsetStart">20dp</item>
+        <item name="backgroundInsetEnd">20dp</item>
+        <item name="backgroundInsetTop">20dp</item>
+        <item name="backgroundInsetBottom">20dp</item>
+    </style>
+
+    <style name="Theme.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="colorPrimary">@color/purple_700</item>
+        <item name="colorSecondary">@color/purple_500</item>
+        <item name="colorSurface">@color/popup_surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="alertDialogStyle">@style/Widget.DidITakeMyMeds.AlertDialog</item>
     </style>
 
     <style name="Theme.TimePicker" parent="ThemeOverlay.MaterialComponents.TimePicker">
-        <item name="colorPrimary">@color/purple_200</item>
-        <item name="colorAccent">@color/purple_200</item>
+        <item name="colorPrimary">@color/purple_700</item>
+        <item name="colorSecondary">@color/purple_500</item>
+        <item name="colorSurface">@color/popup_surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
     </style>
 
     <style name="Theme.Calendar" parent="ThemeOverlay.MaterialComponents.MaterialCalendar">
-        <item name="colorPrimary">@color/purple_200</item>
-        <item name="colorAccent">@color/purple_200</item>
+        <item name="colorPrimary">@color/purple_700</item>
+        <item name="colorSecondary">@color/purple_500</item>
+        <item name="colorSurface">@color/popup_surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+    </style>
+
+    <style name="Widget.DidITakeMyMeds.Snackbar" parent="Widget.MaterialComponents.Snackbar">
+        <item name="backgroundTint">@color/snackbar_bg</item>
+    </style>
+
+    <style name="Widget.DidITakeMyMeds.SnackbarText" parent="Widget.MaterialComponents.Snackbar.TextView">
+        <item name="android:textColor">@color/snackbar_text</item>
+    </style>
+
+    <style name="Widget.DidITakeMyMeds.SnackbarButton" parent="Widget.MaterialComponents.Button.TextButton.Snackbar">
+        <item name="android:textColor">@color/snackbar_action</item>
+    </style>
+
+    <style name="Widget.DidITakeMyMeds.Switch" parent="Widget.MaterialComponents.CompoundButton.Switch">
+        <item name="useMaterialThemeColors">false</item>
+        <item name="thumbTint">@color/switch_thumb_tint</item>
+        <item name="trackTint">@color/switch_track_tint</item>
+    </style>
+
+    <style name="Widget.DidITakeMyMeds.ProfileChip" parent="Widget.MaterialComponents.Chip.Choice">
+        <item name="chipBackgroundColor">@color/chip_bg_selector</item>
+        <item name="android:textColor">@color/chip_text_selector</item>
+        <item name="chipStrokeColor">@color/chip_stroke_selector</item>
+        <item name="chipStrokeWidth">1.5dp</item>
+        <item name="chipCornerRadius">20dp</item>
+        <item name="chipMinHeight">34dp</item>
+        <item name="checkedIconVisible">false</item>
+    </style>
+
+    <style name="TextLabel" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">13sp</item>
     </style>
 
     <style name="Theme.TextInput" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="colorControlActivated">@color/purple_200</item>
+        <item name="boxStrokeColor">@color/purple_700</item>
+        <item name="boxBackgroundColor">@color/item_background</item>
+        <item name="boxCornerRadiusTopStart">10dp</item>
+        <item name="boxCornerRadiusTopEnd">10dp</item>
+        <item name="boxCornerRadiusBottomStart">10dp</item>
+        <item name="boxCornerRadiusBottomEnd">10dp</item>
+        <item name="hintTextColor">@color/purple_700</item>
+        <item name="android:textColorHint">@color/text_secondary</item>
     </style>
 
     <style name="Theme.TextInput.ExposedDropdownMenu" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
-        <item name="colorControlActivated">@color/purple_200</item>
+        <item name="boxStrokeColor">@color/purple_700</item>
+        <item name="boxBackgroundColor">@color/item_background</item>
+        <item name="boxCornerRadiusTopStart">10dp</item>
+        <item name="boxCornerRadiusTopEnd">10dp</item>
+        <item name="boxCornerRadiusBottomStart">10dp</item>
+        <item name="boxCornerRadiusBottomEnd">10dp</item>
+        <item name="hintTextColor">@color/purple_700</item>
+        <item name="android:textColorHint">@color/text_secondary</item>
     </style>
 
     <style name="Theme.DidITakeMyMeds.AppWidgetContainerParent" parent="@android:style/Theme.DeviceDefault">
-        <item name="appWidgetRadius">8dp</item>
-        <item name="appWidgetPadding">4dp</item>
-        <item name="appWidgetInnerRadius">4dp</item>
+        <item name="appWidgetRadius">14dp</item>
+        <item name="appWidgetPadding">8dp</item>
+        <item name="appWidgetInnerRadius">10dp</item>
     </style>
 
     <style name="Theme.DidITakeMyMeds.AppWidgetContainer" parent="Theme.DidITakeMyMeds.AppWidgetContainerParent" />
-
 </resources>

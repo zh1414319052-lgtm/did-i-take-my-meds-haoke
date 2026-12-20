@@ -1,35 +1,67 @@
-<?xml version="1.0" encoding="utf-8"?><!--Did I Take My Meds? is a FOSS app to keep track of medications
-    Did I Take My Meds? is designed to help prevent a user from skipping doses and/or overdosing
+<?xml version="1.0" encoding="utf-8"?>
+<!--Did I Take My Meds? is a FOSS app to keep track of medications
     Copyright (C) 2021  Noah Stanford <noahstandingford@gmail.com>
-
-    Did I Take My Meds? is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    Did I Take My Meds? is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see https://www.gnu.org/licenses.-->
+    GPL-3.0-or-later -->
 <resources>
-    <color name="purple_200">#FFCBA6F8</color>
-    <color name="purple_500">#FFAC84E6</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
+    <!-- Style E: Swiss High-Contrast Utility & Tactile Pillbox Geometry (Light) -->
+    <color name="purple_200">#FF1D4ED8</color>
+    <color name="purple_500">#FF1D4ED8</color>
+    <color name="purple_700">#FF1D4ED8</color>
+    <color name="teal_200">#FF0F766E</color>
+    <color name="teal_700">#FF115E59</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="sub_purple">#FFF684FE</color>
-    <color name="background">#FF101010</color>
-    <color name="liberapay">#FFFFE931</color>
-    <color name="github">#FF69A4EF</color>
-    <color name="item_background">#FF252525</color>
-    <color name="notification_bar">#FF2B00A7</color>
-    <color name="notification_icon_color">#FF511D9A</color>
-    <color name="floating_action_button">#FF6200EE</color>
+    <color name="sub_purple">#FF2563EB</color>
+
+    <color name="background">#FFEFF1F5</color>
+    <color name="item_background">#FFFFFFFF</color>
+    <color name="toolbar_background">#FFFFFFFF</color>
+    <color name="toolbar_title_color">#FF0F172A</color>
+    <color name="toolbar_icon_tint">#FF0F172A</color>
+    <color name="card_stroke">#FFD5DAE2</color>
+    <color name="text_primary">#FF0F172A</color>
+    <color name="text_secondary">#FF475569</color>
+    <color name="text_on_primary">#FFFFFFFF</color>
+
+    <color name="stripe_pending">#FFEA580C</color>
+    <color name="stripe_taken">#FF15803D</color>
+    <color name="stripe_neutral">#FF94A3B8</color>
+
+    <color name="status_taken_bg">#FFDCFCE7</color>
+    <color name="status_taken_stroke">#FF86EFAC</color>
+    <color name="status_taken_text">#FF15803D</color>
+    <color name="status_pending_bg">#FFFFEDD5</color>
+    <color name="status_pending_stroke">#FFFDBA74</color>
+    <color name="status_pending_text">#FFC2410C</color>
+    <color name="status_missed_bg">#FFFEE2E2</color>
+    <color name="status_missed_stroke">#FFFCA5A5</color>
+    <color name="status_missed_text">#FFDC2626</color>
+    <color name="status_muted_bg">#FFF1F5F9</color>
+    <color name="status_muted_stroke">#FFCBD5E1</color>
+    <color name="status_muted_text">#FF475569</color>
+
+    <color name="chip_selected_bg">#FF0F172A</color>
+    <color name="chip_selected_text">#FFFFFFFF</color>
+    <color name="progress_track">#FFE2E8F0</color>
+    <color name="cooldown_text">#FF0F766E</color>
+
+    <color name="popup_surface">#FFFFFFFF</color>
+    <color name="popup_stroke">#FFD5DAE2</color>
+    <color name="snackbar_bg">#FF0F172A</color>
+    <color name="snackbar_text">#FFFFFFFF</color>
+    <color name="snackbar_action">#FF60A5FA</color>
+
+    <color name="banner_bg">#FFFEF3C7</color>
+    <color name="banner_text">#FF78350F</color>
+    <color name="banner_stroke">#FFF59E0B</color>
+
+    <color name="liberapay">#FFF5C400</color>
+    <color name="github">#FF0F172A</color>
+    <color name="haoke_brand">#FF1D4ED8</color>
+    <color name="notification_bar">#FF1E40AF</color>
+    <color name="notification_icon_color">#FF1D4ED8</color>
+    <color name="floating_action_button">#FF1D4ED8</color>
+
     <color name="light_blue_50">#FFE1F5FE</color>
     <color name="light_blue_200">#FF81D4FA</color>
     <color name="light_blue_600">#FF039BE5</color>

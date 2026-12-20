@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ThemeOverlay.DidITakeMyMeds.Popup" parent="ThemeOverlay.MaterialComponents.Dark">
+        <item name="colorSurface">@color/popup_surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="popupMenuStyle">@style/Widget.DidITakeMyMeds.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.DidITakeMyMeds.PopupMenu</item>
+    </style>
+
+    <style name="Theme.Dialog" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
+        <item name="isLightTheme">false</item>
+        <item name="colorPrimary">@color/purple_500</item>
+        <item name="colorSecondary">@color/purple_200</item>
+        <item name="colorSurface">@color/popup_surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="alertDialogStyle">@style/Widget.DidITakeMyMeds.AlertDialog</item>
+    </style>
+</resources>

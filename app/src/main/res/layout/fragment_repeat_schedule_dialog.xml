@@ -1,4 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?><!--Did I Take My Meds? is a FOSS app to keep track of medications
+<?xml version="1.0" encoding="utf-8"?>
+<!--Did I Take My Meds? is a FOSS app to keep track of medications
     Did I Take My Meds? is designed to help prevent a user from skipping doses and/or overdosing
     Copyright (C) 2021  Noah Stanford <noahstandingford@gmail.com>
 
@@ -14,81 +15,175 @@
 
     You should have received a copy of the GNU General Public License
     along with this program.  If not, see https://www.gnu.org/licenses.-->
-
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    tools:context=".RepeatScheduleDialog"
+    android:background="@color/item_background"
     android:orientation="vertical"
-    android:background="@color/background">
+    tools:context=".RepeatScheduleDialog">
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/title"
-        android:layout_alignParentTop="true"
-        android:layout_alignParentStart="true"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/sub_purple"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="10dp"
+        android:text="@string/schedule_dose"
+        android:textColor="@color/text_primary"
         android:textSize="@dimen/large_text_size"
-        android:padding="20dp"
-        android:text="@string/schedule_dose" />
+        android:textStyle="bold" />
 
     <ScrollView
-        android:layout_below="@id/title"
-        android:layout_above="@id/bottom_buttons"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:paddingHorizontal="20dp">
 
-        <androidx.appcompat.widget.LinearLayoutCompat
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/time_picker_button"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginVertical="8dp"
-                android:paddingVertical="15dp"
-                android:textSize="@dimen/medium_text_size"
+                android:layout_marginVertical="6dp"
+                android:minHeight="48dp"
                 android:text="@string/select_a_time"
                 android:textColor="@color/purple_200"
-                app:strokeColor="@color/purple_500"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+                android:textSize="@dimen/medium_text_size"
+                app:cornerRadius="10dp"
+                app:strokeColor="@color/purple_500" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/start_date_button"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginVertical="8dp"
-                android:paddingVertical="15dp"
-                android:paddingHorizontal="30dp"
-                android:textSize="@dimen/medium_text_size"
+                android:layout_marginVertical="6dp"
+                android:minHeight="48dp"
                 android:text="@string/select_a_start_date"
                 android:textColor="@color/purple_200"
-                app:strokeColor="@color/purple_500"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton" />
+                android:textSize="@dimen/medium_text_size"
+                app:cornerRadius="10dp"
+                app:strokeColor="@color/purple_500" />
 
             <com.google.android.material.textview.MaterialTextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textColor="@color/sub_purple"
+                android:paddingTop="14dp"
+                android:paddingBottom="6dp"
+                android:text="@string/time_between_doses"
+                android:textColor="@color/purple_200"
                 android:textSize="@dimen/medium_text_size"
-                android:paddingVertical="20dp"
-                android:text="@string/time_between_doses" />
+                android:textStyle="bold" />
 
-            <com.google.android.material.switchmaterial.SwitchMaterial
-                android:id="@+id/birth_control_switch"
+            <RadioGroup
+                android:id="@+id/schedule_mode_group"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/birth_control_schedule"
-                android:textColor="@color/white"
-                android:textSize="@dimen/small_text_size"
-                android:paddingVertical="5dp"
-                android:checked="false" />
+                android:orientation="vertical">
+
+                <com.google.android.material.radiobutton.MaterialRadioButton
+                    android:id="@+id/mode_interval_radio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:minHeight="44dp"
+                    android:text="@string/schedule_mode_interval"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/small_text_size" />
+
+                <com.google.android.material.radiobutton.MaterialRadioButton
+                    android:id="@+id/mode_weekdays_radio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:text="@string/schedule_mode_weekdays"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/small_text_size" />
+
+                <com.google.android.material.radiobutton.MaterialRadioButton
+                    android:id="@+id/mode_birth_control_radio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="44dp"
+                    android:text="@string/schedule_mode_birth_control"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/small_text_size" />
+            </RadioGroup>
+
+            <!-- Specific weekdays panel -->
+            <LinearLayout
+                android:id="@+id/weekdays_panel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingVertical="8dp"
+                android:visibility="gone">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/weekdays_chip_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:chipSpacingHorizontal="6dp"
+                    app:chipSpacingVertical="6dp">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_mon"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/weekday_mon" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_tue"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/weekday_tue" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_wed"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/weekday_wed" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_thu"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/weekday_thu" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_fri"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/weekday_fri" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_sat"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/weekday_sat" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_sun"
+                        style="@style/Widget.MaterialComponents.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/weekday_sun" />
+                </com.google.android.material.chip.ChipGroup>
+            </LinearLayout>
 
             <RadioGroup
                 android:id="@+id/birth_control_group"
@@ -100,194 +195,312 @@
                     android:id="@+id/radio_button_21_7"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/white"
-                    android:textSize="@dimen/small_text_size"
-                    android:paddingVertical="10dp"
-                    android:paddingHorizontal="20dp"
+                    android:checked="true"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="12dp"
                     android:text="@string/_21_7"
-                    android:layout_gravity="center_vertical"
-                    android:checked="true" />
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/small_text_size" />
 
                 <com.google.android.material.radiobutton.MaterialRadioButton
                     android:id="@+id/radio_button_63_7"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/white"
-                    android:textSize="@dimen/small_text_size"
-                    android:paddingVertical="10dp"
-                    android:paddingHorizontal="20dp"
+                    android:checked="false"
+                    android:minHeight="48dp"
+                    android:paddingHorizontal="12dp"
                     android:text="@string/_63_7"
-                    android:layout_gravity="center_vertical"
-                    android:checked="false" />
-
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/small_text_size" />
             </RadioGroup>
 
-            <androidx.appcompat.widget.LinearLayoutCompat
+            <LinearLayout
                 android:id="@+id/time_between_pickers"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingBottom="8dp">
 
-                <androidx.appcompat.widget.LinearLayoutCompat
+                <!-- Days row -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginVertical="4dp"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <it.sephiroth.android.library.numberpicker.NumberPicker
-                        style="@style/NumberPicker.Outlined"
-                        android:id="@+id/days_between_picker"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginVertical="8dp"
-                        android:backgroundTint="@color/white"
-                        android:textSize="@dimen/small_text_size"
-                        app:picker_orientation="vertical"
-                        android:progress="1"
-                        app:picker_min="0"
-                        android:layout_gravity="center_vertical" />
-
                     <com.google.android.material.textview.MaterialTextView
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/white"
-                        app:autoSizeTextType="uniform"
-                        android:textSize="@dimen/small_text_size"
-                        android:paddingVertical="10dp"
-                        android:paddingHorizontal="20dp"
+                        android:layout_weight="1"
                         android:text="@string/days"
-                        android:layout_gravity="center_vertical" />
-                </androidx.appcompat.widget.LinearLayoutCompat>
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/small_text_size" />
 
-                <androidx.appcompat.widget.LinearLayoutCompat
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/days_minus_button"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/decrement_value"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="-"
+                        android:textColor="@color/purple_200"
+                        android:textSize="18sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="@color/card_stroke" />
+
+                    <EditText
+                        android:id="@+id/days_between_input"
+                        android:layout_width="64dp"
+                        android:layout_height="48dp"
+                        android:layout_marginHorizontal="6dp"
+                        android:background="@null"
+                        android:gravity="center"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:maxLength="3"
+                        android:text="1"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/medium_text_size"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/days_plus_button"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/increment_value"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="+"
+                        android:textColor="@color/purple_200"
+                        android:textSize="18sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="@color/card_stroke" />
+                </LinearLayout>
+
+                <!-- Weeks row -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginVertical="4dp"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <it.sephiroth.android.library.numberpicker.NumberPicker
-                        style="@style/NumberPicker.Outlined"
-                        android:id="@+id/weeks_between_picker"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginVertical="8dp"
-                        android:backgroundTint="@color/purple_500"
-                        android:textSize="@dimen/small_text_size"
-                        app:picker_orientation="vertical"
-                        android:progress="0"
-                        app:picker_min="0"
-                        android:layout_gravity="center_vertical" />
-
                     <com.google.android.material.textview.MaterialTextView
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/white"
-                        app:autoSizeTextType="uniform"
-                        android:textSize="@dimen/small_text_size"
-                        android:paddingVertical="10dp"
-                        android:paddingHorizontal="20dp"
+                        android:layout_weight="1"
                         android:text="@string/weeks"
-                        android:layout_gravity="center_vertical" />
-                </androidx.appcompat.widget.LinearLayoutCompat>
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/small_text_size" />
 
-                <androidx.appcompat.widget.LinearLayoutCompat
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/weeks_minus_button"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/decrement_value"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="-"
+                        android:textColor="@color/purple_200"
+                        android:textSize="18sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="@color/card_stroke" />
+
+                    <EditText
+                        android:id="@+id/weeks_between_input"
+                        android:layout_width="64dp"
+                        android:layout_height="48dp"
+                        android:layout_marginHorizontal="6dp"
+                        android:background="@null"
+                        android:gravity="center"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:maxLength="3"
+                        android:text="0"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/medium_text_size"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/weeks_plus_button"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/increment_value"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="+"
+                        android:textColor="@color/purple_200"
+                        android:textSize="18sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="@color/card_stroke" />
+                </LinearLayout>
+
+                <!-- Months row -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginVertical="4dp"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <it.sephiroth.android.library.numberpicker.NumberPicker
-                        style="@style/NumberPicker.Outlined"
-                        android:id="@+id/months_between_picker"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginVertical="8dp"
-                        android:backgroundTint="@color/purple_500"
-                        android:textSize="@dimen/small_text_size"
-                        app:picker_orientation="vertical"
-                        android:progress="0"
-                        app:picker_min="0"
-                        android:layout_gravity="center_vertical" />
-
                     <com.google.android.material.textview.MaterialTextView
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/white"
-                        app:autoSizeTextType="uniform"
-                        android:textSize="@dimen/small_text_size"
-                        android:paddingVertical="10dp"
-                        android:paddingHorizontal="20dp"
+                        android:layout_weight="1"
                         android:text="@string/months"
-                        android:layout_gravity="center_vertical" />
-                </androidx.appcompat.widget.LinearLayoutCompat>
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/small_text_size" />
 
-                <androidx.appcompat.widget.LinearLayoutCompat
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/months_minus_button"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/decrement_value"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="-"
+                        android:textColor="@color/purple_200"
+                        android:textSize="18sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="@color/card_stroke" />
+
+                    <EditText
+                        android:id="@+id/months_between_input"
+                        android:layout_width="64dp"
+                        android:layout_height="48dp"
+                        android:layout_marginHorizontal="6dp"
+                        android:background="@null"
+                        android:gravity="center"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:maxLength="3"
+                        android:text="0"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/medium_text_size"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/months_plus_button"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/increment_value"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="+"
+                        android:textColor="@color/purple_200"
+                        android:textSize="18sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="@color/card_stroke" />
+                </LinearLayout>
+
+                <!-- Years row -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginVertical="4dp"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <it.sephiroth.android.library.numberpicker.NumberPicker
-                        style="@style/NumberPicker.Outlined"
-                        android:id="@+id/years_between_picker"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginVertical="8dp"
-                        android:backgroundTint="@color/purple_500"
-                        android:textSize="@dimen/small_text_size"
-                        app:picker_orientation="vertical"
-                        android:progress="0"
-                        app:picker_min="0"
-                        android:layout_gravity="center_vertical" />
-
                     <com.google.android.material.textview.MaterialTextView
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/white"
-                        app:autoSizeTextType="uniform"
-                        android:textSize="@dimen/small_text_size"
-                        android:paddingVertical="10dp"
-                        android:paddingHorizontal="20dp"
+                        android:layout_weight="1"
                         android:text="@string/years"
-                        android:layout_gravity="center_vertical" />
-                </androidx.appcompat.widget.LinearLayoutCompat>
-            </androidx.appcompat.widget.LinearLayoutCompat>
-        </androidx.appcompat.widget.LinearLayoutCompat>
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/small_text_size" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/years_minus_button"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/decrement_value"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="-"
+                        android:textColor="@color/purple_200"
+                        android:textSize="18sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="@color/card_stroke" />
+
+                    <EditText
+                        android:id="@+id/years_between_input"
+                        android:layout_width="64dp"
+                        android:layout_height="48dp"
+                        android:layout_marginHorizontal="6dp"
+                        android:background="@null"
+                        android:gravity="center"
+                        android:importantForAutofill="no"
+                        android:inputType="number"
+                        android:maxLength="2"
+                        android:text="0"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/medium_text_size"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/years_plus_button"
+                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/increment_value"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:padding="0dp"
+                        android:text="+"
+                        android:textColor="@color/purple_200"
+                        android:textSize="18sp"
+                        app:cornerRadius="10dp"
+                        app:strokeColor="@color/card_stroke" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
     </ScrollView>
 
-    <androidx.appcompat.widget.LinearLayoutCompat
+    <LinearLayout
         android:id="@+id/bottom_buttons"
-        android:layout_alignParentBottom="true"
-        android:layout_alignParentEnd="true"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="end"
-        android:orientation="horizontal">
+        android:gravity="end"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp">
 
         <com.google.android.material.button.MaterialButton
-            android:layout_gravity="end"
-            android:gravity="end"
             android:id="@+id/cancel_button"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginVertical="5dp"
-            android:layout_marginHorizontal="5dp"
-            android:paddingHorizontal="5dp"
-            android:textSize="@dimen/medium_text_size"
+            android:layout_marginEnd="6dp"
+            android:minHeight="48dp"
             android:text="@string/cancel"
-            android:textColor="@color/purple_200"
-            app:strokeColor="@color/purple_500"
-            style="@style/Widget.MaterialComponents.Button.TextButton" />
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/medium_text_size" />
 
         <com.google.android.material.button.MaterialButton
-            android:layout_gravity="end"
-            android:gravity="end"
             android:id="@+id/confirm_button"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginVertical="5dp"
-            android:layout_marginHorizontal="5dp"
-            android:paddingHorizontal="5dp"
-            android:textSize="@dimen/medium_text_size"
+            android:minHeight="48dp"
             android:text="@string/confirm"
             android:textColor="@color/purple_200"
-            app:strokeColor="@color/purple_500"
-            style="@style/Widget.MaterialComponents.Button.TextButton" />
-    </androidx.appcompat.widget.LinearLayoutCompat>
-</RelativeLayout>
+            android:textSize="@dimen/medium_text_size"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

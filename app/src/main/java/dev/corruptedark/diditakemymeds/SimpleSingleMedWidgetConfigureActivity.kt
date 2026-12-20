@@ -22,37 +22,25 @@ package dev.corruptedark.diditakemymeds
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
-import android.view.View
-import android.widget.AdapterView
-import android.widget.ListView
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.res.ResourcesCompat
-import dev.corruptedark.diditakemymeds.databinding.SimpleSingleMedWidgetConfigureBinding
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
+import dev.corruptedark.diditakemymeds.databinding.SimpleSingleMedWidgetConfigureBinding
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
+class SimpleSingleMedWidgetConfigureActivity : BaseLocalizedActivity() {
 
-/**
- * The configuration screen for the [SimpleSingleMedWidget] AppWidget.
- */
-class SimpleSingleMedWidgetConfigureActivity : AppCompatActivity() {
-    val context = this
-    val mainScope = MainScope()
     private lateinit var toolbar: MaterialToolbar
-    private lateinit var medListView: ListView
+    private lateinit var medListView: RecyclerView
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private lateinit var binding: SimpleSingleMedWidgetConfigureBinding
 
-    public override fun onCreate(icicle: Bundle?) {
-        super.onCreate(icicle)
-
-        // Set the result to CANCELED.  This will cause the widget host to cancel
-        // out of the widget placement if the user presses the back button.
+    public override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         setResult(RESULT_CANCELED)
 
         binding = SimpleSingleMedWidgetConfigureBinding.inflate(layoutInflater)
@@ -60,56 +48,73 @@ class SimpleSingleMedWidgetConfigureActivity : AppCompatActivity() {
 
         toolbar = binding.toolbar
         setSupportActionBar(toolbar)
-        toolbar.background =
-            ColorDrawable(ResourcesCompat.getColor(resources, R.color.purple_700, null))
         supportActionBar?.title = getString(R.string.choose_a_medication)
 
-
         medListView = binding.medListView
-        lifecycleScope.launch(Dispatchers.Default) {
-            val medListAdapter = MedListAdapter(
-                context,
-                medicationDao(context).getAllRaw(),
-                medicationTypeDao(context).getAllRaw()
-            )
+        medListView.layoutManager = LinearLayoutManager(this)
+        applyEdgeToEdgeInsets(toolbar, medListView)
 
-            mainScope.launch(Dispatchers.Main) {
-                medListView.adapter = medListAdapter
-                medListView.onItemClickListener = AdapterView.OnItemClickListener { parent, view, position, id ->
-                    val medId = medListAdapter.getItem(position).id
-
-                    saveMedIdPref(context, appWidgetId, medId)
-
-                    // It is the responsibility of the configuration activity to update the app widget
-                    val appWidgetManager = AppWidgetManager.getInstance(context)
-                    updateAppWidget(context, appWidgetManager, appWidgetId)
-
-                    // Make sure we pass back the original appWidgetId
-                    val resultValue = Intent()
-                    resultValue.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
-                    setResult(RESULT_OK, resultValue)
-                    finish()
-                }
-            }
-        }
-
-
-        // Find the widget id from the intent.
-        val intent = intent
         val extras = intent.extras
         if (extras != null) {
             appWidgetId = extras.getInt(
-                AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID
             )
         }
-
-        // If this activity was started with an intent without an app widget ID, finish with an error.
         if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
             finish()
             return
         }
-    }
 
+        val adapter = MedListAdapter(this, onItemClick = { selectedMed ->
+            saveMedIdPref(this, appWidgetId, selectedMed.id)
+            val appWidgetManager = AppWidgetManager.getInstance(this)
+            updateAppWidget(this, appWidgetManager, appWidgetId)
+
+            val resultValue = Intent().apply {
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            }
+            setResult(RESULT_OK, resultValue)
+            finish()
+        })
+        medListView.adapter = adapter
+
+        lifecycleScope.launch {
+            val models = withContext(Dispatchers.IO) {
+                val meds = medicationDao(this@SimpleSingleMedWidgetConfigureActivity).getAllRaw()
+                val types = medicationTypeDao(this@SimpleSingleMedWidgetConfigureActivity)
+                    .getAllRaw()
+                    .associateBy { it.id }
+                val now = System.currentTimeMillis()
+                meds.forEach { it.updateStartsToFuture(now) }
+                meds.sortWith(Medication::compareByName)
+                meds.map { med ->
+                    val typeObj = types[med.typeId]
+                    val isDefaultType = med.typeId == Medication.DEFAULT_ID || typeObj == null
+                    val typeName = if (isDefaultType) {
+                        getString(R.string.undefined)
+                    } else {
+                        typeObj!!.name
+                    }
+                    val isInterval = med.isIntervalFromLastDose()
+                    MedListItemModel(
+                        medication = med,
+                        typeDisplayName = typeName,
+                        showType = !isDefaultType && typeName.isNotBlank(),
+                        showProfileBadge = med.profileName.isNotBlank(),
+                        closestDoseTimeMillis = if (med.isAsNeeded() || isInterval) -1L else med.calculateClosestDose(now).timeInMillis,
+                        closestTaken = !med.isAsNeeded() && med.closestDoseAlreadyTaken(now),
+                        isLowSupply = med.isLowSupply(),
+                        remainingDoses = med.remainingDoses,
+                        isIntervalMode = isInterval,
+                        cooldownRemainingMillis = if (isInterval) med.remainingCooldownMillis(now) else 0L,
+                        elderMode = AppPreferences.isElderMode(this@SimpleSingleMedWidgetConfigureActivity)
+                    )
+                }
+            }
+            adapter.submitList(models)
+        }
+    }
 }
 
 private const val PREFS_NAME = "dev.corruptedark.diditakemymeds.SimpleSingleMedWidget"

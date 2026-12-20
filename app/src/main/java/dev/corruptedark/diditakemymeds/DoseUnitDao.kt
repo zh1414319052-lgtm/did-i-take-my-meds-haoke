@@ -30,16 +30,16 @@ import dev.corruptedark.diditakemymeds.MedicationDB.Companion.DOSE_UNIT_TABLE
 interface DoseUnitDao {
 
     @Insert
-    fun insertAll(vararg doseUnit: DoseUnit)
+    fun insertAll(vararg doseUnit: DoseUnit): List<Long>
 
     @Delete
     fun delete(doseUnit: DoseUnit)
 
     @Query("SELECT * FROM $DOSE_UNIT_TABLE WHERE id = :unitId LIMIT 1")
-    fun get(unitId: Long): DoseUnit
+    fun get(unitId: Long): DoseUnit?
 
     @Query("SELECT * FROM $DOSE_UNIT_TABLE WHERE unit = :unitName LIMIT 1")
-    fun get(unitName: String): DoseUnit
+    fun get(unitName: String): DoseUnit?
 
     @Query("SELECT * FROM $DOSE_UNIT_TABLE")
     fun getAll(): LiveData<MutableList<DoseUnit>>

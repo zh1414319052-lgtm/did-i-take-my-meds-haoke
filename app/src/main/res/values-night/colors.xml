@@ -1,18 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="purple_200">#FFCBA6F8</color>
-    <color name="purple_500">#FFAC84E6</color>
-    <color name="purple_700">#FF3700B3</color>
-    <color name="teal_200">#FF03DAC5</color>
-    <color name="teal_700">#FF018786</color>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
-    <color name="sub_purple">#FFF684FE</color>
-    <color name="background">#FF101010</color>
-    <color name="liberapay">#FFFFE931</color>
-    <color name="github">#FF69A4EF</color>
-    <color name="item_background">#FF252525</color>
-    <color name="notification_bar">#FF2B00A7</color>
-    <color name="notification_icon_color">@color/purple_500</color>
-    <color name="floating_action_button">#FF6200EE</color>
+    <!-- Style E: Swiss High-Contrast Utility & Tactile Pillbox Geometry (Dark Companion) -->
+    <color name="purple_200">#FF60A5FA</color>
+    <color name="purple_500">#FF3B82F6</color>
+    <color name="purple_700">#FF2563EB</color>
+    <color name="teal_200">#FF2DD4BF</color>
+    <color name="teal_700">#FF14B8A6</color>
+    <color name="sub_purple">#FF60A5FA</color>
+
+    <color name="background">#FF0B1120</color>
+    <color name="item_background">#FF151E2E</color>
+    <color name="toolbar_background">#FF111827</color>
+    <color name="toolbar_title_color">#FFF8FAFC</color>
+    <color name="toolbar_icon_tint">#FFF8FAFC</color>
+    <color name="card_stroke">#FF2A364B</color>
+    <color name="text_primary">#FFF8FAFC</color>
+    <color name="text_secondary">#FF94A3B8</color>
+    <color name="text_on_primary">#FFFFFFFF</color>
+
+    <color name="stripe_pending">#FFF97316</color>
+    <color name="stripe_taken">#FF22C55E</color>
+    <color name="stripe_neutral">#FF64748B</color>
+
+    <color name="status_taken_bg">#FF0F2E1E</color>
+    <color name="status_taken_stroke">#FF166534</color>
+    <color name="status_taken_text">#FF4ADE80</color>
+    <color name="status_pending_bg">#FF331D0B</color>
+    <color name="status_pending_stroke">#FF9A3412</color>
+    <color name="status_pending_text">#FFFB923C</color>
+    <color name="status_missed_bg">#FF361215</color>
+    <color name="status_missed_stroke">#FF991B1B</color>
+    <color name="status_missed_text">#FFF87171</color>
+    <color name="status_muted_bg">#FF1E293B</color>
+    <color name="status_muted_stroke">#FF334155</color>
+    <color name="status_muted_text">#FFCBD5E1</color>
+
+    <color name="chip_selected_bg">#FF3B82F6</color>
+    <color name="chip_selected_text">#FFFFFFFF</color>
+    <color name="progress_track">#FF273449</color>
+    <color name="cooldown_text">#FF2DD4BF</color>
+
+    <color name="popup_surface">#FF151E2E</color>
+    <color name="popup_stroke">#FF334155</color>
+    <color name="snackbar_bg">#FF1E293B</color>
+    <color name="snackbar_text">#FFF8FAFC</color>
+    <color name="snackbar_action">#FF60A5FA</color>
+
+    <color name="banner_bg">#FF33270B</color>
+    <color name="banner_text">#FFFDE68A</color>
+    <color name="banner_stroke">#FF92400E</color>
+
+    <color name="github">#FF3B82F6</color>
+    <color name="haoke_brand">#FF2563EB</color>
+    <color name="notification_bar">#FF1E3A8A</color>
+    <color name="notification_icon_color">#FF3B82F6</color>
+    <color name="floating_action_button">#FF2563EB</color>
 </resources>

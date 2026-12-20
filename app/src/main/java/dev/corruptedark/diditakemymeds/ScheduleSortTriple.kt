@@ -19,11 +19,12 @@
 
 package dev.corruptedark.diditakemymeds
 
-import kotlin.math.sign
-
-data class ScheduleSortTriple(val timeInMillis: Long, val schedule: RepeatSchedule, val scheduleIndex: Int): Comparable<ScheduleSortTriple> {
+data class ScheduleSortTriple(
+    val timeInMillis: Long,
+    val schedule: RepeatSchedule,
+    val scheduleIndex: Int
+) : Comparable<ScheduleSortTriple> {
     override fun compareTo(other: ScheduleSortTriple): Int {
-        return (this.timeInMillis - other.timeInMillis).sign
+        return this.timeInMillis.compareTo(other.timeInMillis)
     }
 }
-

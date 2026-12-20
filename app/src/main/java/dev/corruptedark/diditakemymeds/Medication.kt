@@ -19,220 +19,382 @@
 
 package dev.corruptedark.diditakemymeds
 
-import android.text.format.DateFormat
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import java.lang.StringBuilder
 import java.text.SimpleDateFormat
-import java.util.*
-import kotlin.collections.ArrayList
+import java.util.Calendar
+import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.sign
 
 @Entity(tableName = MedicationDB.MED_TABLE)
-data class Medication (var name: String,
-                       var hour: Int,
-                       var minute: Int,
-                       var description: String,
-                       var startDay: Int,
-                       var startMonth: Int,
-                       var startYear: Int,
-                       var daysBetween: Int = 1,
-                       var weeksBetween: Int = 0,
-                       var monthsBetween: Int = 0,
-                       var yearsBetween: Int = 0,
-                       var notify: Boolean = true,
-                       var requirePhotoProof: Boolean = true,
-                       var active: Boolean = true,
-                       var typeId: Long = DEFAULT_ID,
-                       var rxNumber: String = UNDEFINED,
-                       var pharmacy: String = UNDEFINED,
-                       var doseUnitId: Long = DEFAULT_ID,
-                       var amountPerDose: Double = UNDEFINED_AMOUNT,
-                       var remainingDoses: Int = UNDEFINED_REMAINING,
-                       var takeWithFood: Boolean = false
+data class Medication(
+    var name: String,
+    var hour: Int,
+    var minute: Int,
+    var description: String,
+    var startDay: Int,
+    var startMonth: Int,
+    var startYear: Int,
+    var daysBetween: Int = 1,
+    var weeksBetween: Int = 0,
+    var monthsBetween: Int = 0,
+    var yearsBetween: Int = 0,
+    var notify: Boolean = true,
+    var requirePhotoProof: Boolean = false,
+    var active: Boolean = true,
+    var typeId: Long = DEFAULT_ID,
+    var rxNumber: String = UNDEFINED,
+    var pharmacy: String = UNDEFINED,
+    var doseUnitId: Long = DEFAULT_ID,
+    var amountPerDose: Double = UNDEFINED_AMOUNT,
+    var remainingDoses: Int = UNDEFINED_REMAINING,
+    var takeWithFood: Boolean = false,
+    var daysOfWeekMask: Int = 0,
+    var intervalFromLastDoseMinutes: Int = 0,
+    var lowSupplyThreshold: Int = UNDEFINED_LOW_SUPPLY,
+    var profileName: String = UNDEFINED,
+    var stickyNotification: Boolean = false,
+    var repeatRemindMinutes: Int = 0,
+    var repeatRemindMaxCount: Int = 0,
+    var snoozeMinutes: Int = DEFAULT_SNOOZE_MINUTES
 ) {
 
+    @PrimaryKey(autoGenerate = true)
+    var id: Long = 0
 
-    @PrimaryKey(autoGenerate = true) var id: Long = 0
-    @ColumnInfo(name = "dose_record") var doseRecord: ArrayList<DoseRecord> = ArrayList()
+    @ColumnInfo(name = "dose_record")
+    var doseRecord: ArrayList<DoseRecord> = ArrayList()
+
     var moreDosesPerDay: ArrayList<RepeatSchedule> = ArrayList()
 
     companion object {
-
         const val FALLBACK_TRANSITION_TIME = Long.MAX_VALUE
         const val INVALID_MED_ID = -1L
         const val UNDEFINED = ""
         const val DEFAULT_ID = 0L
         const val UNDEFINED_AMOUNT = -99.0
         const val UNDEFINED_REMAINING = -99
+        const val UNDEFINED_LOW_SUPPLY = -1
+        const val DEFAULT_SNOOZE_MINUTES = 15
+        private const val MAX_SCHEDULE_STEPS = 100_000
+        private const val MILLIS_PER_MINUTE = 60_000L
 
-        fun doseString(yesterdayString: String, todayString: String, tomorrowString: String, doseTime: Long, dateFormat: String, timeFormat: String, locale: Locale): String {
-            val localizedFormatter = SimpleDateFormat(dateFormat, locale)
+        fun doseString(
+            yesterdayString: String,
+            todayString: String,
+            tomorrowString: String,
+            doseTime: Long,
+            dateFormat: String,
+            timeFormat: String,
+            locale: Locale
+        ): String {
+            val localizedDateFormatter = SimpleDateFormat(dateFormat, locale)
+            val localizedTimeFormatter = SimpleDateFormat(timeFormat, locale)
 
             val calendar = Calendar.getInstance()
-            val doseCal: Calendar = Calendar.getInstance()
-            doseCal.timeInMillis = doseTime
+            val doseCal = Calendar.getInstance().apply { timeInMillis = doseTime }
             val today = calendar.clone() as Calendar
             calendar.add(Calendar.DATE, -1)
             val yesterday = calendar.clone() as Calendar
             calendar.add(Calendar.DATE, 2)
             val tomorrow = calendar.clone() as Calendar
 
-            val dayString: String =
-                if (doseCal.get(Calendar.DATE) == today.get(Calendar.DATE) &&
-                    doseCal.get(Calendar.MONTH) == today.get(Calendar.MONTH) &&
-                    doseCal.get(Calendar.YEAR) == today.get(Calendar.YEAR)) {
-                    todayString
-                }
-                else if (doseCal.get(Calendar.DATE) == yesterday.get(Calendar.DATE) &&
-                    doseCal.get(Calendar.MONTH) == yesterday.get(Calendar.MONTH) &&
-                    doseCal.get(Calendar.YEAR) == yesterday.get(Calendar.YEAR)) {
-                    yesterdayString
-                } else if (doseCal.get(Calendar.DATE) == tomorrow.get(Calendar.DATE) &&
-                    doseCal.get(Calendar.MONTH) == tomorrow.get(Calendar.MONTH) &&
-                    doseCal.get(Calendar.YEAR) == tomorrow.get(Calendar.YEAR)) {
-                    tomorrowString
-                } else {
-                    localizedFormatter.format(doseCal.timeInMillis) as String
-                }
+            val dayString = when {
+                isSameDay(doseCal, today) -> todayString
+                isSameDay(doseCal, yesterday) -> yesterdayString
+                isSameDay(doseCal, tomorrow) -> tomorrowString
+                else -> localizedDateFormatter.format(doseCal.time)
+            }
 
-            val time = DateFormat.format(timeFormat, doseCal)
+            val time = localizedTimeFormatter.format(doseCal.time)
 
-            val builder: StringBuilder = StringBuilder()
-                .append(time)
-                .append(" ")
-                .append(dayString)
+            return if (locale.language.equals("zh", ignoreCase = true)) {
+                "$dayString $time"
+            } else {
+                "$time $dayString"
+            }
+        }
 
-            return builder.toString()
+        fun isSameDay(a: Calendar, b: Calendar): Boolean {
+            return a.get(Calendar.DATE) == b.get(Calendar.DATE) &&
+                a.get(Calendar.MONTH) == b.get(Calendar.MONTH) &&
+                a.get(Calendar.YEAR) == b.get(Calendar.YEAR)
+        }
+
+        fun isSameDayMillis(millisA: Long, millisB: Long): Boolean {
+            val calA = Calendar.getInstance().apply { timeInMillis = millisA }
+            val calB = Calendar.getInstance().apply { timeInMillis = millisB }
+            return isSameDay(calA, calB)
+        }
+
+        fun formatDateOnly(year: Int, month: Int, day: Int, dateFormat: String, locale: Locale): String {
+            val cal = Calendar.getInstance().apply {
+                clear()
+                set(year, month, day, 12, 0, 0)
+            }
+            return SimpleDateFormat(dateFormat, locale).format(cal.time)
+        }
+
+        fun formatTimeOnly(hour: Int, minute: Int, timeFormat: String, locale: Locale): String {
+            val cal = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, hour)
+                set(Calendar.MINUTE, minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            return SimpleDateFormat(timeFormat, locale).format(cal.time)
+        }
+
+        fun formatWeekdaysSummary(mask: Int, isChinese: Boolean): String {
+            if (mask == 0) return ""
+            val orderedDays = listOf(
+                Calendar.MONDAY to (if (isChinese) "周一" else "Mon"),
+                Calendar.TUESDAY to (if (isChinese) "周二" else "Tue"),
+                Calendar.WEDNESDAY to (if (isChinese) "周三" else "Wed"),
+                Calendar.THURSDAY to (if (isChinese) "周四" else "Thu"),
+                Calendar.FRIDAY to (if (isChinese) "周五" else "Fri"),
+                Calendar.SATURDAY to (if (isChinese) "周六" else "Sat"),
+                Calendar.SUNDAY to (if (isChinese) "周日" else "Sun")
+            )
+            val selected = orderedDays.filter { (day, _) -> RepeatSchedule.matchesCalendarDay(mask, day) }
+            if (selected.size == 7) {
+                return if (isChinese) "每天" else "Every day"
+            }
+            return selected.joinToString(if (isChinese) "、" else ", ") { it.second }
         }
 
         fun compareByName(a: Medication, b: Medication): Int {
             val byActive = compareByActive(a, b)
-
-            return if (byActive != 0) {
-                byActive
-            }
-            else {
-                a.name.compareTo(b.name)
-            }
+            return if (byActive != 0) byActive else a.name.compareTo(b.name, ignoreCase = true)
         }
 
         fun compareByTime(a: Medication, b: Medication): Int {
             val byActive = compareByActive(a, b)
-            val aDose = a.calculateClosestDose()
-            val bDose = b.calculateClosestDose()
+            if (byActive != 0) return byActive
 
-            return when {
-                byActive != 0 -> {
-                    byActive
-                }
-                aDose.timeInMillis == bDose.timeInMillis -> {
-                    compareByName(a, b)
-                }
-                else -> {
-                    (aDose.timeInMillis - bDose.timeInMillis).sign
-                }
-            }
+            if (a.isAsNeeded() && !b.isAsNeeded()) return 1
+            if (!a.isAsNeeded() && b.isAsNeeded()) return -1
+            if (a.isAsNeeded() && b.isAsNeeded()) return compareByName(a, b)
+
+            val aDose = a.calculateClosestDose().timeInMillis
+            val bDose = b.calculateClosestDose().timeInMillis
+            val cmp = aDose.compareTo(bDose)
+            return if (cmp != 0) cmp else compareByName(a, b)
         }
 
         fun compareByClosestDoseTransition(a: Medication, b: Medication): Int {
             val byActive = compareByActive(a, b)
-            val aTransition = a.closestDoseTransitionTime()
-            val bTransition = b.closestDoseTransitionTime()
-
-
-            return if (byActive != 0) {
-                byActive
-            }
-            else {
-                (aTransition - bTransition).sign
-            }
+            return if (byActive != 0) byActive else a.closestDoseTransitionTime().compareTo(b.closestDoseTransitionTime())
         }
 
         fun compareByType(a: Medication, b: Medication): Int {
             val byActive = compareByActive(a, b)
-            val byName = compareByName(a, b)
-            val byType = (a.typeId - b.typeId).sign
+            if (byActive != 0) return byActive
 
-            return when {
-                byActive != 0 -> {
-                    byActive
-                }
-                byType == 0 -> {
-                    byName
-                }
-                else -> {
-                    byType
-                }
-            }
+            val byType = a.typeId.compareTo(b.typeId)
+            return if (byType != 0) byType else compareByName(a, b)
         }
 
         private fun compareByActive(a: Medication, b: Medication): Int {
             return when {
-                a.active && !b.active -> {
-                    -1
-                }
-                b.active && !a.active -> {
-                    1
-                }
-                else -> {
-                    0
+                a.active && !b.active -> -1
+                b.active && !a.active -> 1
+                else -> 0
+            }
+        }
+
+        private fun hasPositiveInterval(
+            daysBetween: Int,
+            weeksBetween: Int,
+            monthsBetween: Int,
+            yearsBetween: Int
+        ): Boolean {
+            return daysBetween > 0 || weeksBetween > 0 || monthsBetween > 0 || yearsBetween > 0
+        }
+
+        private fun setScheduleCalendar(
+            cal: Calendar,
+            year: Int,
+            month: Int,
+            day: Int,
+            hour: Int,
+            minute: Int
+        ) {
+            cal.clear()
+            cal.set(year, month, day, hour, minute, 0)
+            cal.set(Calendar.MILLISECOND, 0)
+        }
+
+        private fun addInterval(
+            cal: Calendar,
+            daysBetween: Int,
+            weeksBetween: Int,
+            monthsBetween: Int,
+            yearsBetween: Int,
+            multiplier: Int = 1
+        ) {
+            if (daysBetween != 0) cal.add(Calendar.DATE, daysBetween * multiplier)
+            if (weeksBetween != 0) cal.add(Calendar.WEEK_OF_YEAR, weeksBetween * multiplier)
+            if (monthsBetween != 0) cal.add(Calendar.MONTH, monthsBetween * multiplier)
+            if (yearsBetween != 0) cal.add(Calendar.YEAR, yearsBetween * multiplier)
+        }
+
+        private fun advanceToMatchingWeekday(cal: Calendar, mask: Int, nowMillis: Long) {
+            var guard = 0
+            while ((cal.timeInMillis <= nowMillis || !RepeatSchedule.matchesCalendarDay(mask, cal.get(Calendar.DAY_OF_WEEK))) &&
+                guard < 4000
+            ) {
+                cal.add(Calendar.DATE, 1)
+                guard++
+            }
+        }
+
+        private fun findPreviousWeekdayMatch(baseCal: Calendar, mask: Int): Calendar? {
+            val prev = baseCal.clone() as Calendar
+            for (step in 1..7) {
+                prev.add(Calendar.DATE, -1)
+                if (RepeatSchedule.matchesCalendarDay(mask, prev.get(Calendar.DAY_OF_WEEK))) {
+                    return prev
                 }
             }
+            return null
+        }
+
+        private fun findNextWeekdayMatch(baseCal: Calendar, mask: Int): Calendar? {
+            val next = baseCal.clone() as Calendar
+            for (step in 1..7) {
+                next.add(Calendar.DATE, 1)
+                if (RepeatSchedule.matchesCalendarDay(mask, next.get(Calendar.DAY_OF_WEEK))) {
+                    return next
+                }
+            }
+            return null
         }
     }
 
+    fun primarySchedule(): RepeatSchedule {
+        return RepeatSchedule(
+            hour,
+            minute,
+            startDay,
+            startMonth,
+            startYear,
+            daysBetween,
+            weeksBetween,
+            monthsBetween,
+            yearsBetween,
+            daysOfWeekMask
+        )
+    }
+
+    fun isIntervalFromLastDose(): Boolean = intervalFromLastDoseMinutes > 0
+
+    fun isAsNeeded(): Boolean {
+        if (isIntervalFromLastDose()) return false
+        return hour < 0 || minute < 0 || startDay < 0 || startMonth < 0 || startYear < 0
+    }
+
+    fun isLowSupply(): Boolean {
+        return remainingDoses != UNDEFINED_REMAINING &&
+            lowSupplyThreshold >= 0 &&
+            remainingDoses <= lowSupplyThreshold
+    }
+
+    fun effectiveSnoozeMinutes(): Int {
+        return if (snoozeMinutes > 0) snoozeMinutes else DEFAULT_SNOOZE_MINUTES
+    }
+
+    fun nextDoseTimeFromLastDose(nowMillis: Long = System.currentTimeMillis()): Long {
+        val latestTaken = doseRecord.maxOfOrNull { it.doseTime } ?: return nowMillis
+        return latestTaken + intervalFromLastDoseMinutes * MILLIS_PER_MINUTE
+    }
+
+    fun remainingCooldownMillis(nowMillis: Long = System.currentTimeMillis()): Long {
+        if (!isIntervalFromLastDose() || doseRecord.isEmpty()) return 0L
+        return (nextDoseTimeFromLastDose(nowMillis) - nowMillis).coerceAtLeast(0L)
+    }
+
+    fun isCooldownActive(nowMillis: Long = System.currentTimeMillis()): Boolean {
+        return remainingCooldownMillis(nowMillis) > 0L
+    }
+
     /**
-     * Updates the start times of schedules in this medication to future times
-     *
-     * Warning: This only updates in the current instance of the medication, database updates must happen elsewhere
-     * It is recommended to call this before calculating next and closest doses
+     * Advances schedule start times that are in the past to the next upcoming future occurrence.
+     * Supports both interval-based and specific-weekday schedules safely.
      */
-    fun updateStartsToFuture() {
-        if(!isAsNeeded()) {
-            val localCalendar = Calendar.getInstance()
-            val currentTime = localCalendar.timeInMillis
+    fun updateStartsToFuture(nowMillis: Long = System.currentTimeMillis()) {
+        if (isAsNeeded() || isIntervalFromLastDose()) return
 
-            localCalendar.set(Calendar.HOUR_OF_DAY, hour)
-            localCalendar.set(Calendar.MINUTE, minute)
-            localCalendar.set(Calendar.SECOND, 0)
-            localCalendar.set(Calendar.MILLISECOND, 0)
-            localCalendar.set(Calendar.DAY_OF_MONTH, startDay)
-            localCalendar.set(Calendar.MONTH, startMonth)
-            localCalendar.set(Calendar.YEAR, startYear)
+        val localCalendar = Calendar.getInstance()
 
-            if (currentTime >= localCalendar.timeInMillis) {
-                while (currentTime >= localCalendar.timeInMillis) {
-                    localCalendar.add(Calendar.DATE, daysBetween)
-                    localCalendar.add(Calendar.WEEK_OF_YEAR, weeksBetween)
-                    localCalendar.add(Calendar.MONTH, monthsBetween)
-                    localCalendar.add(Calendar.YEAR, yearsBetween)
-                }
-
+        if (daysOfWeekMask != 0) {
+            setScheduleCalendar(localCalendar, startYear, startMonth, startDay, hour, minute)
+            if (nowMillis >= localCalendar.timeInMillis ||
+                !RepeatSchedule.matchesCalendarDay(daysOfWeekMask, localCalendar.get(Calendar.DAY_OF_WEEK))
+            ) {
+                advanceToMatchingWeekday(localCalendar, daysOfWeekMask, nowMillis)
                 startDay = localCalendar.get(Calendar.DAY_OF_MONTH)
                 startMonth = localCalendar.get(Calendar.MONTH)
                 startYear = localCalendar.get(Calendar.YEAR)
             }
+        } else if (hasPositiveInterval(daysBetween, weeksBetween, monthsBetween, yearsBetween)) {
+            setScheduleCalendar(localCalendar, startYear, startMonth, startDay, hour, minute)
+            if (nowMillis >= localCalendar.timeInMillis) {
+                var steps = 0
+                while (nowMillis >= localCalendar.timeInMillis && steps < MAX_SCHEDULE_STEPS) {
+                    addInterval(localCalendar, daysBetween, weeksBetween, monthsBetween, yearsBetween, 1)
+                    steps++
+                }
+                startDay = localCalendar.get(Calendar.DAY_OF_MONTH)
+                startMonth = localCalendar.get(Calendar.MONTH)
+                startYear = localCalendar.get(Calendar.YEAR)
+            }
+        }
 
-            moreDosesPerDay.forEach { schedule ->
-                localCalendar.set(Calendar.HOUR_OF_DAY, schedule.hour)
-                localCalendar.set(Calendar.MINUTE, schedule.minute)
-                localCalendar.set(Calendar.SECOND, 0)
-                localCalendar.set(Calendar.MILLISECOND, 0)
-                localCalendar.set(Calendar.DAY_OF_MONTH, schedule.startDay)
-                localCalendar.set(Calendar.MONTH, schedule.startMonth)
-                localCalendar.set(Calendar.YEAR, schedule.startYear)
-
-                if (currentTime >= localCalendar.timeInMillis) {
-                    while (currentTime >= localCalendar.timeInMillis) {
-                        localCalendar.add(Calendar.DATE, schedule.daysBetween)
-                        localCalendar.add(Calendar.WEEK_OF_YEAR, schedule.weeksBetween)
-                        localCalendar.add(Calendar.MONTH, schedule.monthsBetween)
-                        localCalendar.add(Calendar.YEAR, schedule.yearsBetween)
+        moreDosesPerDay.forEach { schedule ->
+            if (schedule.hour < 0 || schedule.minute < 0 ||
+                schedule.startDay < 0 || schedule.startMonth < 0 || schedule.startYear < 0
+            ) {
+                return@forEach
+            }
+            setScheduleCalendar(
+                localCalendar,
+                schedule.startYear,
+                schedule.startMonth,
+                schedule.startDay,
+                schedule.hour,
+                schedule.minute
+            )
+            if (schedule.daysOfWeekMask != 0) {
+                if (nowMillis >= localCalendar.timeInMillis ||
+                    !RepeatSchedule.matchesCalendarDay(schedule.daysOfWeekMask, localCalendar.get(Calendar.DAY_OF_WEEK))
+                ) {
+                    advanceToMatchingWeekday(localCalendar, schedule.daysOfWeekMask, nowMillis)
+                    schedule.startDay = localCalendar.get(Calendar.DAY_OF_MONTH)
+                    schedule.startMonth = localCalendar.get(Calendar.MONTH)
+                    schedule.startYear = localCalendar.get(Calendar.YEAR)
+                }
+            } else if (hasPositiveInterval(
+                    schedule.daysBetween,
+                    schedule.weeksBetween,
+                    schedule.monthsBetween,
+                    schedule.yearsBetween
+                )
+            ) {
+                if (nowMillis >= localCalendar.timeInMillis) {
+                    var steps = 0
+                    while (nowMillis >= localCalendar.timeInMillis && steps < MAX_SCHEDULE_STEPS) {
+                        addInterval(
+                            localCalendar,
+                            schedule.daysBetween,
+                            schedule.weeksBetween,
+                            schedule.monthsBetween,
+                            schedule.yearsBetween,
+                            1
+                        )
+                        steps++
                     }
-
                     schedule.startDay = localCalendar.get(Calendar.DAY_OF_MONTH)
                     schedule.startMonth = localCalendar.get(Calendar.MONTH)
                     schedule.startYear = localCalendar.get(Calendar.YEAR)
@@ -241,59 +403,45 @@ data class Medication (var name: String,
         }
     }
 
-    fun calculateNextDose(): ScheduleSortTriple {
+    fun calculateNextDose(nowMillis: Long = System.currentTimeMillis()): ScheduleSortTriple {
+        if (isIntervalFromLastDose()) {
+            val nextMillis = nextDoseTimeFromLastDose(nowMillis)
+            val cal = Calendar.getInstance().apply { timeInMillis = nextMillis }
+            val synthetic = RepeatSchedule(
+                hour = cal.get(Calendar.HOUR_OF_DAY),
+                minute = cal.get(Calendar.MINUTE),
+                startDay = cal.get(Calendar.DAY_OF_MONTH),
+                startMonth = cal.get(Calendar.MONTH),
+                startYear = cal.get(Calendar.YEAR),
+                daysBetween = 0
+            )
+            return ScheduleSortTriple(nextMillis, synthetic, -1)
+        }
+
         val scheduleTripleList = ArrayList<ScheduleSortTriple>()
-
         val localCalendar = Calendar.getInstance()
-        val currentTime = localCalendar.timeInMillis
-        var scheduleTriple: ScheduleSortTriple
-        var nextDose: ScheduleSortTriple
 
-        localCalendar.set(Calendar.HOUR_OF_DAY, hour)
-        localCalendar.set(Calendar.MINUTE, minute)
-        localCalendar.set(Calendar.SECOND, 0)
-        localCalendar.set(Calendar.MILLISECOND, 0)
-        localCalendar.set(Calendar.DAY_OF_MONTH, startDay)
-        localCalendar.set(Calendar.MONTH, startMonth)
-        localCalendar.set(Calendar.YEAR, startYear)
-        scheduleTriple = ScheduleSortTriple(
-            localCalendar.timeInMillis,
-            RepeatSchedule(
-                hour,
-                minute,
-                startDay,
-                startMonth,
-                startYear,
-                daysBetween,
-                weeksBetween,
-                monthsBetween,
-                yearsBetween
-            ),
-            -1
-        )
-
-        nextDose = scheduleTriple
-
-        scheduleTripleList.add(scheduleTriple)
+        setScheduleCalendar(localCalendar, startYear, startMonth, startDay, hour, minute)
+        val primaryTriple = ScheduleSortTriple(localCalendar.timeInMillis, primarySchedule(), -1)
+        var nextDose = primaryTriple
+        scheduleTripleList.add(primaryTriple)
 
         moreDosesPerDay.forEachIndexed { index, schedule ->
-            localCalendar.set(Calendar.HOUR_OF_DAY, schedule.hour)
-            localCalendar.set(Calendar.MINUTE, schedule.minute)
-            localCalendar.set(Calendar.SECOND, 0)
-            localCalendar.set(Calendar.MILLISECOND, 0)
-            localCalendar.set(Calendar.DAY_OF_MONTH, schedule.startDay)
-            localCalendar.set(Calendar.MONTH, schedule.startMonth)
-            localCalendar.set(Calendar.YEAR, schedule.startYear)
-
-            scheduleTriple = ScheduleSortTriple(localCalendar.timeInMillis, schedule, index)
-
-            scheduleTripleList.add(scheduleTriple)
+            setScheduleCalendar(
+                localCalendar,
+                schedule.startYear,
+                schedule.startMonth,
+                schedule.startDay,
+                schedule.hour,
+                schedule.minute
+            )
+            scheduleTripleList.add(ScheduleSortTriple(localCalendar.timeInMillis, schedule, index))
         }
 
         scheduleTripleList.sort()
 
         for (triple in scheduleTripleList) {
-            if (triple.timeInMillis > currentTime) {
+            if (triple.timeInMillis > nowMillis) {
                 nextDose = triple
                 break
             }
@@ -302,172 +450,290 @@ data class Medication (var name: String,
         return nextDose
     }
 
-    fun calculateClosestDose(): ScheduleSortTriple {
-        val scheduleTripleList = ArrayList<ScheduleSortTriple>()
-
-        val localCalendar = Calendar.getInstance()
-        val currentTime = localCalendar.timeInMillis
-        var scheduleTriple: ScheduleSortTriple
-        var closestDose: ScheduleSortTriple
-
-        localCalendar.set(Calendar.HOUR_OF_DAY, hour)
-        localCalendar.set(Calendar.MINUTE, minute)
-        localCalendar.set(Calendar.SECOND, 0)
-        localCalendar.set(Calendar.MILLISECOND, 0)
-        localCalendar.set(Calendar.DAY_OF_MONTH, startDay)
-        localCalendar.set(Calendar.MONTH, startMonth)
-        localCalendar.set(Calendar.YEAR, startYear)
-        scheduleTriple = ScheduleSortTriple(
-            localCalendar.timeInMillis,
-            RepeatSchedule(
-                hour,
-                minute,
-                startDay,
-                startMonth,
-                startYear,
-                daysBetween,
-                weeksBetween,
-                monthsBetween,
-                yearsBetween
-            ),
-            -1
-        )
-
-        closestDose = scheduleTriple
-
-        scheduleTripleList.add(scheduleTriple)
-
-        localCalendar.add(Calendar.DATE, -daysBetween)
-        localCalendar.add(Calendar.WEEK_OF_YEAR, -weeksBetween)
-        localCalendar.add(Calendar.MONTH, -monthsBetween)
-        localCalendar.add(Calendar.YEAR, -yearsBetween)
-        scheduleTriple = ScheduleSortTriple(
-            localCalendar.timeInMillis,
-            RepeatSchedule(
-                hour,
-                minute,
-                startDay,
-                startMonth,
-                startYear,
-                daysBetween,
-                weeksBetween,
-                monthsBetween,
-                yearsBetween
-            ),
-            -1
-        )
-
-        scheduleTripleList.add(scheduleTriple)
-
-        localCalendar.add(Calendar.DATE, 2 * daysBetween)
-        localCalendar.add(Calendar.WEEK_OF_YEAR, 2 * weeksBetween)
-        localCalendar.add(Calendar.MONTH, 2 * monthsBetween)
-        localCalendar.add(Calendar.YEAR, 2 * yearsBetween)
-        scheduleTriple = ScheduleSortTriple(
-            localCalendar.timeInMillis,
-            RepeatSchedule(
-                hour,
-                minute,
-                startDay,
-                startMonth,
-                startYear,
-                daysBetween,
-                weeksBetween,
-                monthsBetween,
-                yearsBetween
-            ),
-            -1
-        )
-
-        scheduleTripleList.add(scheduleTriple)
-
-        moreDosesPerDay.forEachIndexed { index, schedule ->
-            localCalendar.set(Calendar.HOUR_OF_DAY, schedule.hour)
-            localCalendar.set(Calendar.MINUTE, schedule.minute)
-            localCalendar.set(Calendar.SECOND, 0)
-            localCalendar.set(Calendar.MILLISECOND, 0)
-            localCalendar.set(Calendar.DAY_OF_MONTH, schedule.startDay)
-            localCalendar.set(Calendar.MONTH, schedule.startMonth)
-            localCalendar.set(Calendar.YEAR, schedule.startYear)
-            scheduleTriple = ScheduleSortTriple(localCalendar.timeInMillis, schedule, index)
-
-            scheduleTripleList.add(scheduleTriple)
-
-            localCalendar.add(Calendar.DATE, -schedule.daysBetween)
-            localCalendar.add(Calendar.WEEK_OF_YEAR, -schedule.weeksBetween)
-            localCalendar.add(Calendar.MONTH, -schedule.monthsBetween)
-            localCalendar.add(Calendar.YEAR, -schedule.yearsBetween)
-            scheduleTriple = ScheduleSortTriple(localCalendar.timeInMillis, schedule, index)
-
-            scheduleTripleList.add(scheduleTriple)
-
-            localCalendar.add(Calendar.DATE, 2 * schedule.daysBetween)
-            localCalendar.add(Calendar.WEEK_OF_YEAR, 2 * schedule.weeksBetween)
-            localCalendar.add(Calendar.MONTH, 2 * schedule.monthsBetween)
-            localCalendar.add(Calendar.YEAR, 2 * schedule.yearsBetween)
-            scheduleTriple = ScheduleSortTriple(localCalendar.timeInMillis, schedule, index)
-
-            scheduleTripleList.add(scheduleTriple)
+    fun calculateClosestDose(nowMillis: Long = System.currentTimeMillis()): ScheduleSortTriple {
+        if (isIntervalFromLastDose()) {
+            return calculateNextDose(nowMillis)
         }
-
-        scheduleTripleList.sortWith { schedule1, schedule2 ->
-            (abs(schedule1.timeInMillis - currentTime) - abs(schedule2.timeInMillis - currentTime)).sign
-        }
-
-        closestDose = scheduleTripleList.first()
-
-        return closestDose
+        return calculateClosestDoseForTime(nowMillis, allowPreStart = false)
     }
 
-    fun closestDoseAlreadyTaken(): Boolean {
-        val lastDose: Long = try {
-            doseRecord.first().closestDose
+    fun calculateClosestDoseForTime(
+        targetTimeMillis: Long,
+        allowPreStart: Boolean = true
+    ): ScheduleSortTriple {
+        if (isIntervalFromLastDose()) {
+            val cal = Calendar.getInstance().apply { timeInMillis = targetTimeMillis }
+            return ScheduleSortTriple(
+                targetTimeMillis,
+                RepeatSchedule(
+                    cal.get(Calendar.HOUR_OF_DAY),
+                    cal.get(Calendar.MINUTE),
+                    cal.get(Calendar.DAY_OF_MONTH),
+                    cal.get(Calendar.MONTH),
+                    cal.get(Calendar.YEAR),
+                    0
+                ),
+                -1
+            )
         }
-        catch (except: NoSuchElementException) {
-            INVALID_MED_ID
-        }
-        val closestDose = calculateClosestDose().timeInMillis
 
-        return lastDose == closestDose
+        val candidates = ArrayList<ScheduleSortTriple>()
+        val localCalendar = Calendar.getInstance()
+
+        fun addCandidatesFor(schedule: RepeatSchedule, index: Int) {
+            setScheduleCalendar(
+                localCalendar,
+                schedule.startYear,
+                schedule.startMonth,
+                schedule.startDay,
+                schedule.hour,
+                schedule.minute
+            )
+            val baseMillis = localCalendar.timeInMillis
+            candidates.add(ScheduleSortTriple(baseMillis, schedule, index))
+
+            if (schedule.daysOfWeekMask != 0) {
+                if (allowPreStart) {
+                    val targetCal = Calendar.getInstance().apply {
+                        timeInMillis = targetTimeMillis
+                        set(Calendar.HOUR_OF_DAY, schedule.hour)
+                        set(Calendar.MINUTE, schedule.minute)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                    for (offset in -7..7) {
+                        val probe = (targetCal.clone() as Calendar).apply { add(Calendar.DATE, offset) }
+                        if (RepeatSchedule.matchesCalendarDay(schedule.daysOfWeekMask, probe.get(Calendar.DAY_OF_WEEK))) {
+                            candidates.add(ScheduleSortTriple(probe.timeInMillis, schedule, index))
+                        }
+                    }
+                } else {
+                    findPreviousWeekdayMatch(localCalendar, schedule.daysOfWeekMask)?.let { prev ->
+                        if (prev.timeInMillis <= targetTimeMillis) {
+                            candidates.add(ScheduleSortTriple(prev.timeInMillis, schedule, index))
+                        }
+                    }
+                    findNextWeekdayMatch(localCalendar, schedule.daysOfWeekMask)?.let { next ->
+                        candidates.add(ScheduleSortTriple(next.timeInMillis, schedule, index))
+                    }
+                }
+                return
+            }
+
+            if (!hasPositiveInterval(
+                    schedule.daysBetween,
+                    schedule.weeksBetween,
+                    schedule.monthsBetween,
+                    schedule.yearsBetween
+                )
+            ) {
+                return
+            }
+
+            if (allowPreStart) {
+                val probe = localCalendar.clone() as Calendar
+                var steps = 0
+                if (targetTimeMillis < probe.timeInMillis) {
+                    while (targetTimeMillis < probe.timeInMillis && steps < MAX_SCHEDULE_STEPS) {
+                        addInterval(
+                            probe,
+                            schedule.daysBetween,
+                            schedule.weeksBetween,
+                            schedule.monthsBetween,
+                            schedule.yearsBetween,
+                            -1
+                        )
+                        steps++
+                    }
+                    candidates.add(ScheduleSortTriple(probe.timeInMillis, schedule, index))
+                    addInterval(
+                        probe,
+                        schedule.daysBetween,
+                        schedule.weeksBetween,
+                        schedule.monthsBetween,
+                        schedule.yearsBetween,
+                        1
+                    )
+                    candidates.add(ScheduleSortTriple(probe.timeInMillis, schedule, index))
+                } else {
+                    while (targetTimeMillis > probe.timeInMillis && steps < MAX_SCHEDULE_STEPS) {
+                        addInterval(
+                            probe,
+                            schedule.daysBetween,
+                            schedule.weeksBetween,
+                            schedule.monthsBetween,
+                            schedule.yearsBetween,
+                            1
+                        )
+                        steps++
+                    }
+                    candidates.add(ScheduleSortTriple(probe.timeInMillis, schedule, index))
+                    addInterval(
+                        probe,
+                        schedule.daysBetween,
+                        schedule.weeksBetween,
+                        schedule.monthsBetween,
+                        schedule.yearsBetween,
+                        -1
+                    )
+                    candidates.add(ScheduleSortTriple(probe.timeInMillis, schedule, index))
+                }
+            } else {
+                val prevCal = localCalendar.clone() as Calendar
+                addInterval(
+                    prevCal,
+                    schedule.daysBetween,
+                    schedule.weeksBetween,
+                    schedule.monthsBetween,
+                    schedule.yearsBetween,
+                    -1
+                )
+                if (prevCal.timeInMillis <= targetTimeMillis) {
+                    candidates.add(ScheduleSortTriple(prevCal.timeInMillis, schedule, index))
+                }
+
+                val nextCal = localCalendar.clone() as Calendar
+                addInterval(
+                    nextCal,
+                    schedule.daysBetween,
+                    schedule.weeksBetween,
+                    schedule.monthsBetween,
+                    schedule.yearsBetween,
+                    1
+                )
+                candidates.add(ScheduleSortTriple(nextCal.timeInMillis, schedule, index))
+            }
+        }
+
+        addCandidatesFor(primarySchedule(), -1)
+        moreDosesPerDay.forEachIndexed { index, schedule ->
+            addCandidatesFor(schedule, index)
+        }
+
+        return candidates.minWithOrNull { s1, s2 ->
+            val d1 = abs(s1.timeInMillis - targetTimeMillis)
+            val d2 = abs(s2.timeInMillis - targetTimeMillis)
+            val diff = d1.compareTo(d2)
+            if (diff != 0) diff else s1.timeInMillis.compareTo(s2.timeInMillis)
+        } ?: ScheduleSortTriple(targetTimeMillis, primarySchedule(), -1)
+    }
+
+    fun closestDoseAlreadyTaken(nowMillis: Long = System.currentTimeMillis()): Boolean {
+        if (isAsNeeded() || doseRecord.isEmpty()) return false
+        if (isIntervalFromLastDose()) {
+            return isCooldownActive(nowMillis)
+        }
+        val closestDose = calculateClosestDose(nowMillis).timeInMillis
+        return doseRecord.any { !it.isAsNeeded() && it.closestDose == closestDose }
     }
 
     /**
-     * Finds the time at which the closest dose will change
+     * Returns true when this active medication has a dose relevant to today's checklist.
      */
-    fun closestDoseTransitionTime(): Long {
-        updateStartsToFuture()
-        return if (!isAsNeeded()) {
-            ((calculateClosestDose().timeInMillis.toBigInteger() + calculateNextDose().timeInMillis.toBigInteger()) / 2L.toBigInteger()).toLong() + 1L
-        }
-        else {
-            FALLBACK_TRANSITION_TIME
-        }
+    fun isRelevantForToday(nowMillis: Long = System.currentTimeMillis()): Boolean {
+        if (!active) return false
+        if (isAsNeeded()) return false
+        if (isIntervalFromLastDose()) return true
+        val closest = calculateClosestDose(nowMillis).timeInMillis
+        val next = calculateNextDose(nowMillis).timeInMillis
+        if (isSameDayMillis(closest, nowMillis) || isSameDayMillis(next, nowMillis)) return true
+        // Also surface overdue un-taken doses from earlier.
+        return closest < nowMillis && !closestDoseAlreadyTaken(nowMillis)
     }
 
-    fun timeSinceLastTakenDose(): Long {
+    /**
+     * Checks whether this scheduled medication has an expected dose on the given calendar date.
+     */
+    fun expectedDosesOnDate(year: Int, month: Int, day: Int): Int {
+        if (!active || isAsNeeded() || isIntervalFromLastDose()) return 0
+        val dayStart = Calendar.getInstance().apply {
+            clear()
+            set(year, month, day, 0, 0, 0)
+        }
+        val dayEnd = (dayStart.clone() as Calendar).apply { add(Calendar.DATE, 1) }
+        val dayOfWeek = dayStart.get(Calendar.DAY_OF_WEEK)
+        var count = 0
 
-        return if (doseRecord.isNotEmpty()) {
-            System.currentTimeMillis() - doseRecord.first().doseTime
+        fun checkSchedule(schedule: RepeatSchedule) {
+            if (schedule.hour < 0 || schedule.minute < 0 ||
+                schedule.startDay < 0 || schedule.startMonth < 0 || schedule.startYear < 0
+            ) return
+
+            if (schedule.daysOfWeekMask != 0) {
+                if (RepeatSchedule.matchesCalendarDay(schedule.daysOfWeekMask, dayOfWeek)) {
+                    count++
+                }
+                return
+            }
+
+            if (!hasPositiveInterval(
+                    schedule.daysBetween,
+                    schedule.weeksBetween,
+                    schedule.monthsBetween,
+                    schedule.yearsBetween
+                )
+            ) return
+
+            val probe = Calendar.getInstance()
+            setScheduleCalendar(probe, schedule.startYear, schedule.startMonth, schedule.startDay, schedule.hour, schedule.minute)
+            val startMillis = dayStart.timeInMillis
+            val endMillis = dayEnd.timeInMillis
+            var steps = 0
+
+            if (probe.timeInMillis >= endMillis) {
+                while (probe.timeInMillis >= endMillis && steps < MAX_SCHEDULE_STEPS) {
+                    addInterval(probe, schedule.daysBetween, schedule.weeksBetween, schedule.monthsBetween, schedule.yearsBetween, -1)
+                    steps++
+                }
+            } else if (probe.timeInMillis < startMillis) {
+                while (probe.timeInMillis < startMillis && steps < MAX_SCHEDULE_STEPS) {
+                    addInterval(probe, schedule.daysBetween, schedule.weeksBetween, schedule.monthsBetween, schedule.yearsBetween, 1)
+                    steps++
+                }
+            }
+
+            if (probe.timeInMillis in startMillis until endMillis) {
+                count++
+            }
         }
-        else
-        {
-            System.currentTimeMillis()
+
+        checkSchedule(primarySchedule())
+        moreDosesPerDay.forEach { checkSchedule(it) }
+        return count
+    }
+
+    fun closestDoseTransitionTime(nowMillis: Long = System.currentTimeMillis()): Long {
+        if (isAsNeeded()) return FALLBACK_TRANSITION_TIME
+        if (isIntervalFromLastDose()) {
+            val next = nextDoseTimeFromLastDose(nowMillis)
+            return if (next > nowMillis) next else FALLBACK_TRANSITION_TIME
         }
+        updateStartsToFuture(nowMillis)
+        val closest = calculateClosestDose(nowMillis).timeInMillis
+        val next = calculateNextDose(nowMillis).timeInMillis
+        val midpoint = ((closest.toBigInteger() + next.toBigInteger()) / 2L.toBigInteger()).toLong() + 1L
+        return if (midpoint > nowMillis) midpoint else next
+    }
+
+    fun timeSinceLastTakenDose(nowMillis: Long = System.currentTimeMillis()): Long {
+        val latestDoseTime = doseRecord.maxOfOrNull { it.doseTime } ?: return -1L
+        return (nowMillis - latestDoseTime).coerceAtLeast(0L)
     }
 
     fun hasDoseRemaining(): Boolean {
         return remainingDoses > 0 || remainingDoses == UNDEFINED_REMAINING
     }
 
-    fun addNewTakenDose(takenDose: DoseRecord) {
+    fun addNewTakenDose(takenDose: DoseRecord, deductRemaining: Boolean = true) {
         doseRecord.add(takenDose)
-        if (remainingDoses > 0) {
+        if (deductRemaining && remainingDoses > 0) {
             remainingDoses--
         }
         doseRecord.sort()
     }
 
     fun removeTakenDose(doseIndex: Int, realDose: Boolean) {
+        if (doseIndex !in doseRecord.indices) return
         doseRecord.removeAt(doseIndex)
         if (!realDose && remainingDoses >= 0) {
             remainingDoses++
@@ -478,9 +744,5 @@ data class Medication (var name: String,
         if (doseRecord.remove(takenDose) && !realDose && remainingDoses >= 0) {
             remainingDoses++
         }
-    }
-
-    fun isAsNeeded(): Boolean {
-        return hour < 0 || minute < 0 || startDay < 0 || startMonth < 0 || startYear < 0
     }
 }

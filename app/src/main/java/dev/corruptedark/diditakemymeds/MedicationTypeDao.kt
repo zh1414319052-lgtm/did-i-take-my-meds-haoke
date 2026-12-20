@@ -30,16 +30,16 @@ import dev.corruptedark.diditakemymeds.MedicationDB.Companion.MED_TYPE_TABLE
 interface MedicationTypeDao {
 
     @Insert
-    fun insertAll(vararg medicationType: MedicationType)
+    fun insertAll(vararg medicationType: MedicationType): List<Long>
 
     @Delete
     fun delete(medicationType: MedicationType)
 
     @Query("SELECT * FROM $MED_TYPE_TABLE WHERE id = :typeId LIMIT 1")
-    fun get(typeId: Long): MedicationType
+    fun get(typeId: Long): MedicationType?
 
     @Query("SELECT * FROM $MED_TYPE_TABLE WHERE name = :typeName LIMIT 1")
-    fun get(typeName: String): MedicationType
+    fun get(typeName: String): MedicationType?
 
     @Query("SELECT * FROM $MED_TYPE_TABLE")
     fun getAll(): LiveData<MutableList<MedicationType>>
